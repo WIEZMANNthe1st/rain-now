@@ -1,5 +1,5 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612061503';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612061505';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
@@ -56,18 +56,20 @@ export function motion(a, b){
   return {dx: bx, dy: by};
 }
 
-// עוצמת הגשם הממוצעת (מ"מ/שעה) וחלק הפיקסלים הרטובים בעיגול סביב נקודה
+// עוצמת הגשם (מ"מ/שעה) וחלק הפיקסלים הרטובים בעיגול סביב נקודה.
+// העוצמה היא האחוזון ה־80: חזקה מהממוצע (שמחליש גשם שמכסה רק חלק מהעיגול), אבל לא נקודה בודדת
 function sample(g, px, py, rad){
-  let sum = 0, wet = 0, n = 0;
+  const rates = []; let wet = 0;
   for (let y = Math.round(py - rad); y <= Math.round(py + rad); y++)
     for (let x = Math.round(px - rad); x <= Math.round(px + rad); x++){
       if (x < 0 || y < 0 || x >= N || y >= N || (x - px)**2 + (y - py)**2 > rad*rad) continue;
-      n++;
       const v = g[y*N + x];
       if (v >= WET_DBZ) wet++;
-      sum += mmPerHour(v);
+      rates.push(mmPerHour(v));
     }
-  return {rate: n ? sum / n : 0, frac: n ? wet / n : 0};
+  if (!rates.length) return {rate: 0, frac: 0};
+  rates.sort((a, b) => a - b);
+  return {rate: rates[Math.floor(rates.length * 0.8)], frac: wet / rates.length};
 }
 
 const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2.dy) / 2} : (m1 || m2 || {dx: 0, dy: 0});
@@ -90,15 +92,16 @@ export async function radarForecast(lat, lon){
   const c = N / 2;
 
   // הגשם שיגיע ליישוב בעוד L דקות נמצא עכשיו "במעלה הזרם"
-  const out = LEADS.map(L => {
-    const k = (age + L) / 10, px = c - mv.dx * k, py = c - mv.dy * k;
-    const s = sample(last, px, py, 2 + 1.2 * k);   // רדיוס גדל עם אי־הוודאות
-    return {L, px, py, rate: s.rate, frac: s.frac};
-  });
+  // התמונה האחרונה בת age דקות, לכן גם "עכשיו" מוזז לפי תנועת הגשם
+  const at = minutes => {
+    const k = (age + minutes) / 10, px = c - mv.dx * k, py = c - mv.dy * k;
+    return {px, py, ...sample(last, px, py, 2 + 1.2 * k)};   // רדיוס גדל עם אי־הוודאות
+  };
+  const out = LEADS.map(L => ({L, ...at(L)}));
 
   return {
     covered: true, out, age, mv, kmPx, img: imgs[n-1],
-    now: sample(last, c, c, 2).rate,
+    now: at(0).rate,
     speed: Math.hypot(mv.dx, mv.dy) * kmPx * 6     // קמ"ש
   };
 }
