@@ -1,6 +1,6 @@
 // ויצמן: מדבקה ובועת דיבור שמשתנות לפי מזג האוויר
-import {wmo, WET, WET_KINDS} from './config.js?v=202612061513';
-import {$, hhmm} from './dom.js?v=202612061513';
+import {wmo, WET, WET_KINDS} from './config.js?v=202612061515';
+import {$, hhmm} from './dom.js?v=202612061515';
 
 const STICKER = {
   rain: 'assets/weitzman-rain.webp',
@@ -22,7 +22,7 @@ function rainLater(W){
 
 function message({rs, kind, isDay, temp, later}){
   const wetNow = rs.nowRate >= WET;
-  if (wetNow && rs.nowRate >= 10) return 'בחוץ שוטף. אני נשאר על הספה, ואתם לא יוצאים בלי מטריה.';
+  if (wetNow && rs.nowRate >= 20) return 'בחוץ שוטף. אני נשאר על הספה, ואתם לא יוצאים בלי מטריה.';
   if (wetNow) return 'יורד עכשיו. מטריה, מעיל, ומגבת בשבילי כשחוזרים.';
   if (rs.first) return `${rs.firstLv} בעוד כ־${rs.first} דקות. אם יוצאים איתי, זה הזמן. סיבוב קצר!`;
   if (WET_KINDS.includes(kind)) return 'המודל מדבר על גשם, אבל המכ"ם רגוע כרגע. בכל זאת, קחו מטריה.';

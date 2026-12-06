@@ -22,17 +22,23 @@ export const PALETTE = [
   [60,'ff77ffff'],[61,'ff6cffff'],[62,'ff62ffff'],[63,'ff58ffff'],[64,'ff4effff'],[65,'ffffffff']
 ].map(([dbz, hex]) => [dbz, ...[0, 2, 4, 6].map(i => parseInt(hex.slice(i, i + 2), 16))]);
 
-// עוצמת גשם במ"מ לשעה מתוך dBZ (מרשל־פאלמר)
-export const mmPerHour = dbz => dbz < 8 ? 0 : Math.pow(Math.pow(10, dbz / 10) / 200, 1 / 1.6);
+// עוצמת גשם במ"מ לשעה מתוך dBZ.
+// עד 40 dBZ: מרשל־פאלמר (Z=200R^1.6, גשם רגיל). מעל: הנוסחה לגשם סוער (Z=300R^1.4), שנותנת ערכים גבוהים יותר
+export const mmPerHour = dbz => {
+  if (dbz < 8) return 0;
+  const z = Math.pow(10, dbz / 10);
+  return dbz < 40 ? Math.pow(z / 200, 1 / 1.6) : Math.pow(z / 300, 1 / 1.4);
+};
 
 // [גבול עליון במ"מ/שעה, שם, צבע]
 export const LEVELS = [
   [0.1, 'אין גשם', '#E2DBCB'],
   [0.5, 'טפטוף', '#A0C2BE'],
   [2.5, 'גשם קל', '#6f9be0'],
-  [10, 'גשם בינוני', '#1F4CA5'],
-  [50, 'גשם חזק', '#EB7332'],
-  [1e9, 'גשם עז מאוד', '#b3261e']
+  [8, 'גשם בינוני', '#1F4CA5'],
+  [20, 'גשם חזק', '#EB7332'],
+  [50, 'גשם חזק מאוד', '#c73b1d'],
+  [1e9, 'גשם שוטף', '#7f1d12']
 ];
 export const level = rate => LEVELS.find(l => rate < l[0]);
 export const WET = 0.1;  // מ"מ/שעה: מכאן זה נחשב גשם
