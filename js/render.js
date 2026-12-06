@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612061407';
-import {$, esc, hhmm} from './dom.js?v=202612061407';
-import {compass} from './radar.js?v=202612061407';
-import {currentHourIndex} from './api.js?v=202612061407';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612061503';
+import {$, esc, hhmm} from './dom.js?v=202612061503';
+import {compass} from './radar.js?v=202612061503';
+import {currentHourIndex} from './api.js?v=202612061503';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;

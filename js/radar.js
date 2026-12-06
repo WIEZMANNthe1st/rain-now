@@ -1,5 +1,5 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612061407';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612061503';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
@@ -24,14 +24,15 @@ function pixels(im, w = N, h = N, x = 0, y = 0){
 function toGrid(im){
   const d = pixels(im), g = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++){
-    if (d[i*4 + 3] < 30) continue;
+    const a = d[i*4 + 3];
+    if (a < 16) continue;
     const r = d[i*4], gr = d[i*4 + 1], b = d[i*4 + 2];
     let best = Infinity, v = 0;
-    for (const [dbz, pr, pg, pb] of PALETTE){
-      const e = (pr - r)**2 + (pg - gr)**2 + (pb - b)**2;
+    for (const [dbz, pr, pg, pb, pa] of PALETTE){
+      const e = (pr - r)**2 + (pg - gr)**2 + (pb - b)**2 + 2 * (pa - a)**2;   // השקיפות מבדילה בין חלש מאוד לקיצוני
       if (e < best){ best = e; v = dbz; }
     }
-    g[i] = v;
+    g[i] = Math.max(0, v);
   }
   return g;
 }
@@ -55,18 +56,18 @@ export function motion(a, b){
   return {dx: bx, dy: by};
 }
 
-// הערך המקסימלי וחלק הפיקסלים הרטובים בעיגול סביב נקודה
+// עוצמת הגשם הממוצעת (מ"מ/שעה) וחלק הפיקסלים הרטובים בעיגול סביב נקודה
 function sample(g, px, py, rad){
-  let max = 0, wet = 0, n = 0;
+  let sum = 0, wet = 0, n = 0;
   for (let y = Math.round(py - rad); y <= Math.round(py + rad); y++)
     for (let x = Math.round(px - rad); x <= Math.round(px + rad); x++){
       if (x < 0 || y < 0 || x >= N || y >= N || (x - px)**2 + (y - py)**2 > rad*rad) continue;
       n++;
       const v = g[y*N + x];
       if (v >= WET_DBZ) wet++;
-      if (v > max) max = v;
+      sum += mmPerHour(v);
     }
-  return {max, frac: n ? wet / n : 0};
+  return {rate: n ? sum / n : 0, frac: n ? wet / n : 0};
 }
 
 const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2.dy) / 2} : (m1 || m2 || {dx: 0, dy: 0});
@@ -80,7 +81,7 @@ export async function radarForecast(lat, lon){
   const cov = await loadImg(`${maps.host}/v2/coverage/0/${N}/${ZOOM}/${ll}/0/0_0.png`).catch(() => null);
   if (cov){ try { if (pixels(cov, 1, 1, N/2, N/2)[3] > 0) return {covered: false}; } catch(e){} }
 
-  const imgs = await Promise.all(past.map(f => loadImg(`${maps.host}${f.path}/${N}/${ZOOM}/${ll}/2/1_0.png`)));
+  const imgs = await Promise.all(past.map(f => loadImg(`${maps.host}${f.path}/${N}/${ZOOM}/${ll}/2/0_0.png`)));
   const grids = imgs.map(toGrid), n = grids.length;
   const mv = average(n >= 2 ? motion(grids[n-2], grids[n-1]) : null, n >= 3 ? motion(grids[n-3], grids[n-2]) : null);
   const last = grids[n-1];
@@ -92,12 +93,12 @@ export async function radarForecast(lat, lon){
   const out = LEADS.map(L => {
     const k = (age + L) / 10, px = c - mv.dx * k, py = c - mv.dy * k;
     const s = sample(last, px, py, 2 + 1.2 * k);   // רדיוס גדל עם אי־הוודאות
-    return {L, px, py, rate: mmPerHour(s.max), frac: s.frac};
+    return {L, px, py, rate: s.rate, frac: s.frac};
   });
 
   return {
     covered: true, out, age, mv, kmPx, img: imgs[n-1],
-    now: mmPerHour(sample(last, c, c, 2).max),
+    now: sample(last, c, c, 2).rate,
     speed: Math.hypot(mv.dx, mv.dy) * kmPx * 6     // קמ"ש
   };
 }
