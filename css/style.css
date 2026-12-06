@@ -73,11 +73,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline
 .rain{margin-top:14px;border:2px solid var(--c,var(--line))}
 .verdict{font:800 clamp(26px,6.5vw,38px)/1.1 var(--f);margin:2px 0 4px;text-wrap:balance;color:var(--ink)}
 .sub{color:var(--mute);font-size:14px}
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:16px 0 4px;direction:ltr}
-.strip i{height:14px;border-radius:7px;background:var(--c);transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:16px 0 4px}
+.strip i{height:14px;border-radius:7px;background:var(--c);transform-origin:right;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
 .strip i:nth-child(2){animation-delay:.15s}.strip i:nth-child(3){animation-delay:.3s}
 @keyframes grow{from{transform:scaleX(0)}}
-.ticks{display:flex;justify-content:space-between;direction:ltr;color:var(--mute);font-size:12px}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:12px}
 .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .row{background:var(--bg);border-radius:14px;padding:10px 12px;border-top:4px solid var(--c)}
 .row .l{color:var(--mute);font-size:13px}
@@ -113,10 +113,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline
 .d .dn{min-width:64px;white-space:nowrap;font-weight:600;line-height:1.2}
 .d .dn small{display:block;color:var(--mute);font-weight:400;font-size:12px}
 .d svg{width:40px;height:40px}
-.range{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;direction:ltr;font:600 15px var(--f)}
-.range .lo{color:var(--mute);text-align:right}
+.range{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;font:600 15px var(--f)}
+.range .lo{color:var(--mute);text-align:left}
 .track{height:8px;border-radius:4px;background:#ece6d8;position:relative}
-.track i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#A0C2BE,#F3E891,#EB7332)}
+.track i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(270deg,#A0C2BE,#F3E891,#EB7332)}
 .d .info{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:-2px}
 .d .info b{color:var(--blue)}
 .note{font-size:13px;color:var(--mute);margin-top:26px;line-height:1.6}

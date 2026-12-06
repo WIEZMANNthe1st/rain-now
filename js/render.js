@@ -137,7 +137,7 @@ export function renderDays(W){
     const p = d.precipitation_probability_max[i] ?? 0, sum = d.precipitation_sum[i] || 0;
     return `<div class="d"><div class="dn">${name}<small class="num">${date}</small></div>
       <svg viewBox="0 0 48 48"><use href="${icon(d.weather_code[i], 1)}"/></svg>
-      <div class="range num"><span class="lo">${Math.round(mn)}°</span><div class="track"><i style="left:${(mn - lo) / span * 100}%;right:${(hi - mx) / span * 100}%"></i></div><span>${Math.round(mx)}°</span></div>
+      <div class="range num"><span class="lo">${Math.round(mn)}°</span><div class="track"><i style="right:${(mn - lo) / span * 100}%;left:${(hi - mx) / span * 100}%"></i></div><span>${Math.round(mx)}°</span></div>
       <div class="info"><b class="num">${p}% גשם</b>${sum >= 0.1 ? ' · ' + nowrap(`${sum.toFixed(1)} מ"מ`) : ''} · ${esc(wmo(d.weather_code[i])[1])} · ${nowrap(`רוח עד ${Math.round(d.wind_speed_10m_max[i])} קמ"ש`)}</div></div>`;
   }).join('');
 }
