@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE, dirName} from './config.js?v=202612061515';
-import {$, esc, hhmm} from './dom.js?v=202612061515';
-import {compass} from './radar.js?v=202612061515';
-import {currentHourIndex} from './api.js?v=202612061515';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE, dirName} from './config.js?v=202612061517';
+import {$, esc, hhmm} from './dom.js?v=202612061517';
+import {compass} from './radar.js?v=202612061517';
+import {currentHourIndex} from './api.js?v=202612061517';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -28,15 +28,18 @@ export function renderNow(place, W){
 // מחזיר את עוצמת הגשם עכשיו ואת הדקה הראשונה שבה צפוי גשם
 export function renderRain(R, model, current = null){
   const radar = R && R.covered;
-  const rows = LEADS.map((L, i) => {
-    const rr = radar ? R.out[i].rate : null, mm = model[i];
+  const nowRate = radar ? R.now : (model[0] ?? 0);
+  // שורה לכל טווח: עכשיו, ואז 10/20/30 דקות
+  const radarAt = [radar ? {rate: R.now, frac: R.nowFrac} : null, ...LEADS.map((L, i) => radar ? R.out[i] : null)];
+  const modelAt = [model[0], ...model];
+  const rows = [0, ...LEADS].map((L, i) => {
+    const rr = radarAt[i]?.rate ?? null, mm = modelAt[i];
     const rate = rr ?? mm ?? 0, lv = level(rate), notes = [];
-    if (radar) notes.push(rr >= WET ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(R.out[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: אין גשם בדרך');
+    if (radar) notes.push(rr >= WET ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: אין גשם בדרך');
     if (mm != null) notes.push(`מודל: ${mm < WET ? 'יבש' : mm.toFixed(1) + ' מ"מ/שעה'}`);
     return {L, rate, lv, notes};
   });
-  const nowRate = radar ? R.now : (model[0] ?? 0);
-  const first = rows.find(r => r.rate >= WET);
+  const first = rows.slice(1).find(r => r.rate >= WET);
 
   $('verdict').textContent = nowRate >= WET ? `יורד עכשיו ${level(nowRate)[1]}`
     : first ? `${first.lv[1]} בעוד כ־${first.L} דקות` : 'לא צפוי גשם בחצי השעה הקרובה';
@@ -47,7 +50,7 @@ export function renderRain(R, model, current = null){
   const worst = Math.max(nowRate, ...rows.map(r => r.rate));
   $('rainCard').style.setProperty('--c', worst >= WET ? level(worst)[2] : 'var(--line)');
   $('strip').innerHTML = rows.map(r => `<i style="--c:${r.lv[2]}"></i>`).join('');
-  $('rows').innerHTML = rows.map(r => `<div class="row" style="--c:${r.lv[2]}"><div class="l num">בעוד ${r.L} דק'</div><div class="t">${esc(r.lv[1])}</div><div class="m">${r.notes.map(esc).join('<br>')}</div></div>`).join('');
+  $('rows').innerHTML = rows.map(r => `<div class="row" style="--c:${r.lv[2]}"><div class="l num">${r.L ? `בעוד ${r.L} דק'` : 'עכשיו'}</div><div class="t">${esc(r.lv[1])}</div><div class="m">${r.notes.map(esc).join('<br>')}</div></div>`).join('');
   $('radarBox').classList.toggle('hide', !radar);
   if (radar) drawRadar(R, current);
   return {nowRate, first: first ? first.L : null, firstLv: first ? first.lv[1] : null};

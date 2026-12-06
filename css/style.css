@@ -73,12 +73,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline
 .rain{margin-top:14px;border:2px solid var(--c,var(--line))}
 .verdict{font:800 clamp(26px,6.5vw,38px)/1.1 var(--f);margin:2px 0 4px;text-wrap:balance;color:var(--ink)}
 .sub{color:var(--mute);font-size:14px}
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:16px 0 4px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:16px 0 4px}
 .strip i{height:14px;border-radius:7px;background:var(--c);transform-origin:right;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
-.strip i:nth-child(2){animation-delay:.15s}.strip i:nth-child(3){animation-delay:.3s}
+.strip i:nth-child(2){animation-delay:.12s}.strip i:nth-child(3){animation-delay:.24s}.strip i:nth-child(4){animation-delay:.36s}
 @keyframes grow{from{transform:scaleX(0)}}
-.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:12px}
-.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.ticks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;color:var(--mute);font-size:12px}
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
 .row{background:var(--bg);border-radius:14px;padding:10px 12px;border-top:4px solid var(--c)}
 .row .l{color:var(--mute);font-size:13px}
 .row .t{font:700 17px/1.2 var(--f);margin:2px 0}
