@@ -1,11 +1,11 @@
 // נקודת הכניסה: חיפוש, מיקום, רענון, וחיבור כל החלקים
-import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612061646';
-import {$, esc, clockNow} from './dom.js?v=202612061646';
-import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612061646';
-import {radarForecast} from './radar.js?v=202612061646';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612061646';
-import {initScene, scene} from './scene.js?v=202612061646';
-import {buddy} from './buddy.js?v=202612061646';
+import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612061658';
+import {$, esc, clockNow} from './dom.js?v=202612061658';
+import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612061658';
+import {radarForecast} from './radar.js?v=202612061658';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612061658';
+import {initScene, scene} from './scene.js?v=202612061658';
+import {buddy} from './buddy.js?v=202612061658';
 
 let current = null, timer = null;
 
@@ -75,7 +75,23 @@ renderLegend();
 initScene();
 $('f').addEventListener('submit', onSearch);
 $('gps').addEventListener('click', onLocate);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && current) run(current); });
+// עדכון גרסה: GitHub Pages מאפשר לדפדפן לשמור את העמוד עד 10 דקות.
+// בודקים אם באתר יש גרסה חדשה יותר מזו שרצה עכשיו, ואם כן טוענים מחדש
+const VERSION = new URL(import.meta.url).searchParams.get('v');
+async function checkUpdate(){
+  try {
+    const html = await (await fetch('index.html', {cache: 'no-store'})).text();
+    const live = html.match(/js\/main\.js\?v=(\d+)/)?.[1];
+    if (live && VERSION && live !== VERSION) location.reload();
+  } catch(e){}
+}
+checkUpdate();
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  checkUpdate();
+  if (current) run(current);
+});
 
 try {
   const last = JSON.parse(localStorage.getItem(STORAGE_KEY));
