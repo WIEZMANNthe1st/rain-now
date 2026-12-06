@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612061505';
-import {$, esc, hhmm} from './dom.js?v=202612061505';
-import {compass} from './radar.js?v=202612061505';
-import {currentHourIndex} from './api.js?v=202612061505';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612061510';
+import {$, esc, hhmm} from './dom.js?v=202612061510';
+import {compass} from './radar.js?v=202612061510';
+import {currentHourIndex} from './api.js?v=202612061510';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -103,22 +103,25 @@ function tempCurve(temps){
     const [x0, y0] = pts[j-1], [x1, y1] = pts[j], cx = (x0 + x1) / 2;
     d += ` C${cx} ${y0} ${cx} ${y1} ${x1} ${y1}`;
   }
-  const area = `${d} L${pts.at(-1)[0]} ${H} L${pts[0][0]} ${H}Z`;
+  const area = `M${W} ${pts[0][1]} L${pts[0][0]} ${pts[0][1]} ${d.slice(d.indexOf(' C'))} L0 ${pts.at(-1)[1]} L0 ${H} L${W} ${H}Z`;
   const dots = pts.map(([px, py], j) =>
     `<circle cx="${px}" cy="${py}" r="${j ? 4 : 6}" fill="${j ? '#fff' : '#EB7332'}" stroke="#EB7332" stroke-width="3"/><text x="${px}" y="${py - 11}">${Math.round(temps[j])}°</text>`).join('');
   return `<svg class="curve" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EB7332" stop-opacity=".22"/><stop offset="1" stop-color="#EB7332" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EB7332" stop-opacity=".16"/><stop offset="1" stop-color="#EB7332" stop-opacity="0"/></linearGradient></defs>
     <path d="${area}" fill="url(#tg)"/><path class="ln" d="${d}"/>${dots}</svg>`;
 }
 
-export function renderHours(W){
+// nowRate: עוצמת הגשם עכשיו לפי המכ"ם/המודל, לכרטיס "עכשיו"
+export function renderHours(W, nowRate = 0){
   const h = W.hourly, i0 = currentHourIndex(h), end = Math.min(i0 + 25, h.t.length);
   const cards = [], temps = [];
   for (let i = i0; i < end; i++){
-    const p = h.precipitation_probability[i] ?? 0, mm = h.precipitation[i] || 0;
+    const p = h.precipitation_probability[i] ?? 0, mm = h.precipitation[i] || 0, cur = i === i0;
     temps.push(h.temperature_2m[i]);
+    // בכרטיס "עכשיו": מזג האוויר הנוכחי ועוצמת הגשם שנמדדה, לא תחזית השעה
+    const ic = cur ? icon(W.current.weather_code, W.current.is_day, Math.max(nowRate, mm)) : icon(h.weather_code[i], h.is_day[i], mm);
     cards.push(`<div class="h${i === i0 ? ' cur' : ''}"><div class="hr num">${i === i0 ? 'עכשיו' : hhmm(h.time[i])}</div>
-      <svg viewBox="0 0 48 48"><use href="${icon(h.weather_code[i], h.is_day[i])}"/></svg>
+      <svg viewBox="0 0 48 48"><use href="${ic}"/></svg>
       <div class="pbar"><i style="height:${p}%"></i></div>
       <div class="pp num">${p}%</div><div class="mm num">${mm >= 0.1 ? mm.toFixed(1) + ' מ"מ' : ''}</div></div>`);
   }

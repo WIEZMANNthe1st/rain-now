@@ -61,7 +61,9 @@ export function wmo(c){
 export const WET_KINDS = ['drizzle', 'rain', 'heavy', 'storm', 'snow'];
 
 // מזהה האייקון (symbol ב־index.html) לפי קוד ויום/לילה
-export function icon(code, isDay){
-  const k = wmo(code)[0];
+// mm (רשות): עוצמת גשם במ"מ/שעה. אם יורד גשם והקוד לא מראה זאת, האייקון מראה גשם
+export function icon(code, isDay, mm = 0){
+  let k = wmo(code)[0];
+  if (mm >= 0.1 && !WET_KINDS.includes(k)) k = mm >= 4 ? 'heavy' : mm >= 0.5 ? 'rain' : 'drizzle';
   return '#i-' + (k === 'clear' || k === 'partly' ? `${k}-${isDay ? 'd' : 'n'}` : k);
 }
