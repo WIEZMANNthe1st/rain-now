@@ -1,11 +1,11 @@
 // נקודת הכניסה: חיפוש, מיקום, רענון, וחיבור כל החלקים
-import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612061644';
-import {$, esc, clockNow} from './dom.js?v=202612061644';
-import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612061644';
-import {radarForecast} from './radar.js?v=202612061644';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612061644';
-import {initScene, scene} from './scene.js?v=202612061644';
-import {buddy} from './buddy.js?v=202612061644';
+import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612061646';
+import {$, esc, clockNow} from './dom.js?v=202612061646';
+import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612061646';
+import {radarForecast} from './radar.js?v=202612061646';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612061646';
+import {initScene, scene} from './scene.js?v=202612061646';
+import {buddy} from './buddy.js?v=202612061646';
 
 let current = null, timer = null;
 
@@ -25,7 +25,7 @@ async function run(place){
   const [R, W] = (await Promise.allSettled([radarForecast(place.lat, place.lon), fetchWeather(place.lat, place.lon)])).map(value);
   if (!R && !W){ setStatus('לא הצלחתי למשוך נתונים. בדוק חיבור לאינטרנט ונסה שוב.', {refresh: true}); return; }
 
-  const rs = renderRain(R, W ? W.leads : [null, null, null], W?.current);
+  const rs = renderRain(R, W ? W.leads : [null, null, null]);
   if (W){ renderNow(place, W); renderHours(W, rs.nowRate); renderDays(W); }
   for (const id of ['nowCard', 'hTitle', 'hours', 'dTitle', 'days']) $(id).classList.toggle('hide', !W);
   if (W) scene(W.current.weather_code, W.current.is_day, rs.nowRate);
