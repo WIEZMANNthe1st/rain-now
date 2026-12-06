@@ -60,6 +60,10 @@ export function wmo(c){
 
 export const WET_KINDS = ['drizzle', 'rain', 'heavy', 'storm', 'snow'];
 
+// שם כיוון לפי מעלות (0 = צפון, 90 = מזרח)
+const DIRS = ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'];
+export const dirName = deg => DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+
 // מזהה האייקון (symbol ב־index.html) לפי קוד ויום/לילה
 // mm (רשות): עוצמת גשם במ"מ/שעה. אם יורד גשם והקוד לא מראה זאת, האייקון מראה גשם
 export function icon(code, isDay, mm = 0){

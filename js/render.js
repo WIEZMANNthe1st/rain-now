@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612061510';
-import {$, esc, hhmm} from './dom.js?v=202612061510';
-import {compass} from './radar.js?v=202612061510';
-import {currentHourIndex} from './api.js?v=202612061510';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE, dirName} from './config.js?v=202612061513';
+import {$, esc, hhmm} from './dom.js?v=202612061513';
+import {compass} from './radar.js?v=202612061513';
+import {currentHourIndex} from './api.js?v=202612061513';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -24,9 +24,9 @@ export function renderNow(place, W){
   ].map(([k, v]) => `<span class="chip">${k} <b class="num">${v}</b></span>`).join('');
 }
 
-// R: תוצאת radarForecast (או null), model: עוצמות המודל לכל LEADS.
+// R: תוצאת radarForecast (או null), model: עוצמות המודל לכל LEADS, current: מזג האוויר הנוכחי (לרוח).
 // מחזיר את עוצמת הגשם עכשיו ואת הדקה הראשונה שבה צפוי גשם
-export function renderRain(R, model){
+export function renderRain(R, model, current = null){
   const radar = R && R.covered;
   const rows = LEADS.map((L, i) => {
     const rr = radar ? R.out[i].rate : null, mm = model[i];
@@ -49,12 +49,12 @@ export function renderRain(R, model){
   $('strip').innerHTML = rows.map(r => `<i style="--c:${r.lv[2]}"></i>`).join('');
   $('rows').innerHTML = rows.map(r => `<div class="row" style="--c:${r.lv[2]}"><div class="l num">בעוד ${r.L} דק'</div><div class="t">${esc(r.lv[1])}</div><div class="m">${r.notes.map(esc).join('<br>')}</div></div>`).join('');
   $('radarBox').classList.toggle('hide', !radar);
-  if (radar) drawRadar(R);
+  if (radar) drawRadar(R, current);
   return {nowRate, first: first ? first.L : null, firstLv: first ? first.lv[1] : null};
 }
 
 // מפת המכ"ם: 120 הק"מ סביב היישוב, טבעות מרחק ומסלול הגשם
-function drawRadar(r){
+function drawRadar(r, current){
   const cv = $('cv'), x = cv.getContext('2d'), S = cv.width;
   const V = Math.round(120 / r.kmPx), o = (TILE - V) / 2, f = S / V;
   const P = v => (v - o) * f;                              // אריח ← קנבס
@@ -91,6 +91,30 @@ function drawRadar(r){
   x.fillStyle = '#1F4CA5'; x.strokeStyle = '#fff'; x.lineWidth = 4;
   x.beginPath(); x.arc(S/2, S/2, 9, 0, 7); x.fill(); x.stroke();
   $('radarTag').textContent = `מכ"ם, לפני ${Math.round(r.age)} דק'`;
+  drawWind(x, S, current);
+}
+
+// כיוון הרוח: חיצים עדינים על המפה ומצפן בפינה. wind_direction_10m הוא הכיוון שממנו הרוח נושבת
+function drawWind(x, S, current){
+  const box = $('wind');
+  const dir = current?.wind_direction_10m, speed = current?.wind_speed_10m;
+  if (dir == null){ box.classList.add('hide'); return; }
+  const to = (dir + 180) * Math.PI / 180, ux = Math.sin(to), uy = -Math.cos(to);   // כיוון הנשיבה במסך
+  x.save();
+  x.strokeStyle = 'rgba(31,76,165,.28)'; x.fillStyle = 'rgba(31,76,165,.28)'; x.lineWidth = 2.5; x.lineCap = 'round';
+  const len = 26 + Math.min(speed || 0, 50) * 0.6;
+  for (const gx of [.2, .5, .8]) for (const gy of [.2, .5, .8]){
+    if (gx === .5 && gy === .5) continue;   // לא על היישוב
+    const cx = gx * S, cy = gy * S, x0 = cx - ux * len / 2, y0 = cy - uy * len / 2, x1 = cx + ux * len / 2, y1 = cy + uy * len / 2;
+    x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+    x.beginPath(); x.moveTo(x1 + ux * 6, y1 + uy * 6);
+    x.lineTo(x1 - uy * 6 - ux * 4, y1 + ux * 6 - uy * 4); x.lineTo(x1 + uy * 6 - ux * 4, y1 - ux * 6 - uy * 4); x.closePath(); x.fill();
+  }
+  x.restore();
+  $('windArrow').setAttribute('transform', `rotate(${(dir + 180) % 360})`);
+  const gust = current.wind_gusts_10m;
+  $('windText').innerHTML = `<b>רוח מכיוון ${esc(dirName(dir))}</b>${Math.round(speed)} קמ"ש${gust >= speed + 10 ? `, משבים עד ${Math.round(gust)}` : ''}`;
+  box.classList.remove('hide');
 }
 
 // קו הטמפרטורה מעל כרטיסי השעות (הכרטיס הראשון מימין)

@@ -1,5 +1,5 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {LEADS} from './config.js?v=202612061510';
+import {LEADS} from './config.js?v=202612061513';
 
 const getJSON = async (url, opts) => (await fetch(url, opts)).json();
 
@@ -30,7 +30,7 @@ export async function placeName(lat, lon){
 }
 
 const FIELDS = {
-  current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day',
+  current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day',
   hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,is_day',
   daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max'
 };
