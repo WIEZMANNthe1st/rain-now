@@ -1,5 +1,5 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour, dirName} from './config.js?v=202612061546';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour, dirName} from './config.js?v=202612061644';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה

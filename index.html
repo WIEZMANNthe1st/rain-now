@@ -11,7 +11,7 @@
 <title>ויצמן מזג האוויר</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/noto-sans-hebrew@5.2.8/wdth.css" rel="stylesheet">
-<link href="css/style.css?v=202612061546" rel="stylesheet">
+<link href="css/style.css?v=202612061644" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -93,7 +93,10 @@
   <div class="ticks"><span>עכשיו</span><span>בעוד 10</span><span>בעוד 20</span><span>בעוד 30</span></div>
   <div class="rows" id="rows"></div>
   <div class="radar" id="radarBox"><canvas id="cv" width="640" height="640"></canvas><div class="tag" id="radarTag"></div>
-    <div class="wind hide" id="wind"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" class="ring"/><text y="-12.5">צ</text><g id="windArrow"><path d="M0 14V-9" class="shaft"/><path d="M0 -15l-6 9h12z" class="head"/></g></svg><span id="windText"></span></div></div>
+    <div class="wind" id="wind">
+      <div class="wrow rain-dir hide" id="rainRow"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" class="ring"/><text y="-12.5">צ</text><g id="rainArrow" class="ar"><path d="M0 14V-9" class="shaft"/><path d="M0 -15l-6 9h12z" class="head"/></g></svg><span id="rainText"></span></div>
+      <div class="wrow hide" id="windRow"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" class="ring"/><text y="-12.5">צ</text><g id="windArrow" class="ar"><path d="M0 14V-9" class="shaft"/><path d="M0 -15l-6 9h12z" class="head"/></g></svg><span id="windText"></span></div>
+    </div></div>
   <div class="legend" id="legend"></div>
 </section>
 
@@ -112,6 +115,6 @@
 </p>
 </div>
 
-<script type="module" src="js/main.js?v=202612061546"></script>
+<script type="module" src="js/main.js?v=202612061644"></script>
 </body>
 </html>

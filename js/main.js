@@ -1,11 +1,11 @@
 // נקודת הכניסה: חיפוש, מיקום, רענון, וחיבור כל החלקים
-import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612061546';
-import {$, esc, clockNow} from './dom.js?v=202612061546';
-import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612061546';
-import {radarForecast} from './radar.js?v=202612061546';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612061546';
-import {initScene, scene} from './scene.js?v=202612061546';
-import {buddy} from './buddy.js?v=202612061546';
+import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612061644';
+import {$, esc, clockNow} from './dom.js?v=202612061644';
+import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612061644';
+import {radarForecast} from './radar.js?v=202612061644';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612061644';
+import {initScene, scene} from './scene.js?v=202612061644';
+import {buddy} from './buddy.js?v=202612061644';
 
 let current = null, timer = null;
 

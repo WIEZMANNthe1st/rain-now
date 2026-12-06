@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE, dirName} from './config.js?v=202612061546';
-import {$, esc, hhmm} from './dom.js?v=202612061546';
-import {compass} from './radar.js?v=202612061546';
-import {currentHourIndex} from './api.js?v=202612061546';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE, dirName} from './config.js?v=202612061644';
+import {$, esc, hhmm} from './dom.js?v=202612061644';
+import {compass} from './radar.js?v=202612061644';
+import {currentHourIndex} from './api.js?v=202612061644';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -87,21 +87,34 @@ function drawRadar(r, current){
     for (const q of r.out){
       const X = C(P(q.px)), Y = C(P(q.py));
       x.fillStyle = '#EB7332'; x.beginPath(); x.arc(X, Y, 8, 0, 7); x.fill();
-      if (gap > 40 || q === end){ x.fillStyle = '#453324'; x.fillText(q.L + " דק'", X, Y - 16); }   // תוויות רק כשיש מקום
+      if (gap > 90 || q === end){ x.fillStyle = '#453324'; x.fillText(q.L + " דק'", X, Y - 16); }   // תוויות רק כשיש מקום
     }
   }
 
   x.fillStyle = '#1F4CA5'; x.strokeStyle = '#fff'; x.lineWidth = 4;
   x.beginPath(); x.arc(S/2, S/2, 9, 0, 7); x.fill(); x.stroke();
   $('radarTag').textContent = `מכ"ם, לפני ${Math.round(r.age)} דק'`;
+  drawDirections(x, S, r, current);
+}
+
+// שני מצפנים בפינת המפה, באותה שפה: הטקסט אומר מאיפה מגיע, החץ מראה לאן הולך.
+// כתום – תנועת הגשם לפי המכ"ם (הרוח בגובה העננים). כחול – הרוח ליד הקרקע, שיכולה לנשוב בכיוון אחר
+function drawDirections(x, S, r, current){
+  const moving = r.speed > 2;
+  $('rainRow').classList.toggle('hide', !moving);
+  if (moving){
+    const toward = Math.atan2(r.mv.dx, -r.mv.dy) * 180 / Math.PI;
+    $('rainArrow').setAttribute('transform', `rotate(${(toward + 360) % 360})`);
+    $('rainText').innerHTML = `<b>גשם מכיוון ${esc(compass(r.mv))}</b>${Math.round(r.speed)} קמ"ש`;
+  }
   drawWind(x, S, current);
 }
 
-// כיוון הרוח: חיצים עדינים על המפה ומצפן בפינה. wind_direction_10m הוא הכיוון שממנו הרוח נושבת
+// הרוח ליד הקרקע: חיצים עדינים על המפה ומצפן. wind_direction_10m הוא הכיוון שממנו הרוח נושבת
 function drawWind(x, S, current){
-  const box = $('wind');
+  const row = $('windRow');
   const dir = current?.wind_direction_10m, speed = current?.wind_speed_10m;
-  if (dir == null){ box.classList.add('hide'); return; }
+  if (dir == null){ row.classList.add('hide'); return; }
   const to = (dir + 180) * Math.PI / 180, ux = Math.sin(to), uy = -Math.cos(to);   // כיוון הנשיבה במסך
   x.save();
   x.strokeStyle = 'rgba(31,76,165,.28)'; x.fillStyle = 'rgba(31,76,165,.28)'; x.lineWidth = 2.5; x.lineCap = 'round';
@@ -117,7 +130,7 @@ function drawWind(x, S, current){
   $('windArrow').setAttribute('transform', `rotate(${(dir + 180) % 360})`);
   const gust = current.wind_gusts_10m;
   $('windText').innerHTML = `<b>רוח מכיוון ${esc(dirName(dir))}</b>${Math.round(speed)} קמ"ש${gust >= speed + 10 ? `, משבים עד ${Math.round(gust)}` : ''}`;
-  box.classList.remove('hide');
+  row.classList.remove('hide');
 }
 
 // קו הטמפרטורה מעל כרטיסי השעות (הכרטיס הראשון מימין)
