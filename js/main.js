@@ -82,7 +82,10 @@ async function checkUpdate(){
   try {
     const html = await (await fetch('index.html', {cache: 'no-store'})).text();
     const live = html.match(/js\/main\.js\?v=(\d+)/)?.[1];
-    if (live && VERSION && live !== VERSION) location.reload();
+    if (live && VERSION && live !== VERSION && sessionStorage.getItem('reloadedFor') !== live){
+      sessionStorage.setItem('reloadedFor', live);   // פעם אחת לכל גרסה, כדי לא להיתקע בלולאה
+      location.reload();
+    }
   } catch(e){}
 }
 checkUpdate();
