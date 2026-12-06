@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="גשם עכשיו">
 <title>גשם עכשיו</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Hebrew:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/noto-sans-hebrew@5.2.8/wdth.css" rel="stylesheet">
 <style>
-/* TYPE: Inter + Noto Sans Hebrew, כמו בדוגמה. VOICE: חם, ביתי ובטוח. IDEA: הבית הלבן עם הגג הכחול, והשמיים שמעליו הם התחזית. PICTURE: סצנת בית שמשתנה לפי מזג האוויר.
+/* TYPE: Noto Sans Hebrew צר, ברוח הגופן של ynet: כותרות צרות ושמנות, טקסט צר מעט. VOICE: חם, ביתי ובטוח. IDEA: הבית הלבן עם הגג הכחול, והשמיים שמעליו הם התחזית. PICTURE: סצנת בית שמשתנה לפי מזג האוויר.
    COLOUR: שנהב, כחול 1F4CA5, כתום EB7332, מנטה, צהוב וחום. 
    LAYOUT: חיפוש, הבית, גשם ב־30 דק', שעתי בגלילה, יומי בשורות */
-:root{--f:Inter,'Noto Sans Hebrew',system-ui,sans-serif;color-scheme:light;--bg:#F3EFE5;--paper:#FBF9F4;--line:#E2DBCB;--ink:#453324;--mute:#7d6a58;--blue:#1F4CA5;--orange:#EB7332;--mint:#A0C2BE;--yellow:#F3E891;--brown:#67432B}
+:root{--f:'Noto Sans Hebrew Variable','Noto Sans Hebrew',Arial,sans-serif;color-scheme:light;--bg:#F3EFE5;--paper:#FBF9F4;--line:#E2DBCB;--ink:#453324;--mute:#7d6a58;--blue:#1F4CA5;--orange:#EB7332;--mint:#A0C2BE;--yellow:#F3E891;--brown:#67432B}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip}
 .wrap{max-width:760px;margin:auto;padding:16px max(4vw,14px) 40px}
@@ -21,6 +21,9 @@ h2{font:700 20px/1.2 var(--f);margin:30px 0 12px;color:var(--ink)}
 .num{font-family:var(--f);font-variant-numeric:tabular-nums}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:16px}
 .hide{display:none!important}
+*{font-stretch:92%!important}
+h1,h2,.verdict,.place,.temp,.temp *,.row .t,.h .tp,.cond,.d .dn,button{font-stretch:78%!important}
+h1,h2,.verdict,.place,.temp,.row .t,.h .tp,.d .dn{font-weight:800!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -407,14 +410,14 @@ function drawRadar(r){
   x.imageSmoothingEnabled = true; x.filter = 'blur(3px)'; x.globalAlpha = .95; x.drawImage(r.img, o, o, V, V, 0, 0, S, S); x.globalAlpha = 1; x.filter = 'none';
   x.strokeStyle = 'rgba(69,51,36,.08)'; x.lineWidth = 1;
   x.beginPath(); x.moveTo(S/2, 0); x.lineTo(S/2, S); x.moveTo(0, S/2); x.lineTo(S, S/2); x.stroke();
-  x.strokeStyle = 'rgba(69,51,36,.28)'; x.fillStyle = 'rgba(69,51,36,.7)'; x.font = `${Math.round(S/34)}px Inter, 'Noto Sans Hebrew', sans-serif`;
+  x.strokeStyle = 'rgba(69,51,36,.28)'; x.fillStyle = 'rgba(69,51,36,.7)'; x.font = `${Math.round(S/34)}px 'Noto Sans Hebrew Variable', Arial, sans-serif`;
   [10, 20, 30].forEach(km => { const rr = km / r.kmPx * f; x.beginPath(); x.arc(S/2, S/2, rr, 0, 7); x.stroke(); x.fillText(km + ' ק"מ', S/2 + 34, S/2 - rr - 6); });
   const C = v => Math.min(S - 24, Math.max(24, v));
   if (r.speed > 2){
     const p = r.out[2];
     x.strokeStyle = '#EB7332'; x.lineWidth = 3; x.setLineDash([7, 7]);
     x.beginPath(); x.moveTo(S/2, S/2); x.lineTo(C(P(p.px)), C(P(p.py))); x.stroke(); x.setLineDash([]);
-    x.font = `600 ${Math.round(S/30)}px Inter, 'Noto Sans Hebrew', sans-serif`;
+    x.font = `700 ${Math.round(S/30)}px 'Noto Sans Hebrew Variable', Arial, sans-serif`;
     r.out.forEach(q => {
       const X = C(P(q.px)), Y = C(P(q.py));
       x.fillStyle = '#EB7332'; x.beginPath(); x.arc(X, Y, 8, 0, 7); x.fill();
