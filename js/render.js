@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612061658';
-import {$, esc, hhmm} from './dom.js?v=202612061658';
-import {compass} from './radar.js?v=202612061658';
-import {currentHourIndex} from './api.js?v=202612061658';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612070737';
+import {$, esc, hhmm} from './dom.js?v=202612070737';
+import {compass} from './radar.js?v=202612070737';
+import {currentHourIndex} from './api.js?v=202612070737';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -40,12 +40,16 @@ export function renderRain(R, model){
     return {L, rate, lv, notes};
   });
   const first = rows.slice(1).find(r => r.rate >= WET);
+  const t = radar ? timing(R.timeline, nowRate) : {};
 
+  // ההתחלה לפי ציר הדקות (אם יש מכ"ם), אחרת לפי השורות
+  const startMin = t.start ?? (first ? first.L : null), startLv = t.start != null ? level(t.startRate)[1] : first?.lv[1];
   $('verdict').textContent = nowRate >= WET ? `יורד עכשיו ${level(nowRate)[1]}`
-    : first ? `${first.lv[1]} בעוד כ־${first.L} דקות` : 'לא צפוי גשם בחצי השעה הקרובה';
+    : startMin != null ? `${startLv} ${t.start != null ? 'מתחיל ' : ''}${inMinutes(startMin)}` : 'לא צפוי גשם בחצי השעה הקרובה';
   $('sub').textContent = radar
     ? (R.speed > 2 ? `הגשם בסביבה נע מכיוון ${compass(R.mv)} בכ־${Math.round(R.speed)} קמ"ש` : 'לפי המכ"ם ותחזית המודל')
     : (R && !R.covered ? 'אין כיסוי מכ"ם לנקודה, מוצגת תחזית מודל בלבד' : 'המכ"ם לא זמין כרגע, מוצגת תחזית מודל בלבד');
+  if (t.stop != null) $('sub').textContent = `צפוי להיפסק ${inMinutes(t.stop)}. ` + $('sub').textContent;
 
   const worst = Math.max(nowRate, ...rows.map(r => r.rate));
   $('rainCard').style.setProperty('--c', worst >= WET ? level(worst)[2] : 'var(--line)');
@@ -53,7 +57,22 @@ export function renderRain(R, model){
   $('rows').innerHTML = rows.map(r => `<div class="row" style="--c:${r.lv[2]}"><div class="l num">${r.L ? `בעוד ${r.L} דק'` : 'עכשיו'}</div><div class="t">${esc(r.lv[1])}</div><div class="m">${r.notes.map(esc).join('<br>')}</div></div>`).join('');
   $('radarBox').classList.toggle('hide', !radar);
   if (radar) drawRadar(R);
-  return {nowRate, first: first ? first.L : null, firstLv: first ? first.lv[1] : null};
+  return {nowRate, first: startMin, firstLv: startLv ?? null};
+}
+
+const inMinutes = m => m <= 1 ? 'בעוד כדקה' : `בעוד כ־${m} דקות`;
+
+// מתוך ציר הדקות: מתי מתחיל הגשם (אם עכשיו יבש) או מתי ייפסק (אם עכשיו יורד)
+function timing(tl, nowRate){
+  if (!tl) return {};
+  if (nowRate < WET){
+    const start = tl.findIndex((r, m) => m > 0 && r >= WET);
+    if (start < 0) return {};
+    return {start, startRate: Math.max(...tl.slice(start, start + 6))};   // העוצמה ב־5 הדקות הראשונות
+  }
+  // נפסק = לפחות 3 דקות יבשות ברצף
+  const stop = tl.findIndex((r, m) => m > 0 && tl.slice(m, m + 3).length === 3 && tl.slice(m, m + 3).every(v => v < WET));
+  return stop < 0 ? {} : {stop};
 }
 
 // מפת המכ"ם: 120 הק"מ סביב היישוב, טבעות מרחק ומסלול הגשם
