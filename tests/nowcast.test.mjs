@@ -89,6 +89,19 @@ test('התגברות רק באזור קטן ("ייתכן") לא מוכרזת', (
   assert.doesNotMatch(decide(R, dryModel).sub, /צפוי להתגבר/);
 });
 
+test('גשם מגיע בעוד 12 דקות ומודל חלש: "כנראה יורד עכשיו טפטוף"', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m >= 12 ? 1 : 0);
+  const v = decide(radar({timeline, out: [0, 1, 1]}), [0.4, 0.4, 0.8]);
+  assert.equal(v.verdict, 'כנראה יורד עכשיו טפטוף');
+  assert.match(v.sub, /^לפי המכ"ם, גשם קל יגיע בעוד כ־12 דקות/);
+});
+
+test('גשם רחוק (מעל 15 דקות) לא מפעיל את כלל הטפטוף', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m >= 20 ? 1 : 0);
+  const v = decide(radar({timeline, out: [0, 1, 1]}), [0.4, 0.4, 0.4]);
+  assert.equal(v.verdict, 'גשם קל מתחיל בעוד כ־20 דקות');
+});
+
 test('הפוגה של פחות מ־3 דקות היא לא הפסקה', () => {
   const tl = Array.from({length: 31}, (_, m) => (m === 5 || m === 6) ? 0 : 1);
   assert.deepEqual(timing(tl, 1), {});
