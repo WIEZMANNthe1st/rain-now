@@ -1,6 +1,6 @@
 // הסצנה בראש העמוד: השמיים, האפקטים והתאורה סביב תמונת הבית משתנים לפי מזג האוויר
-import {wmo, WET, WET_KINDS} from './config.js?v=202612071908';
-import {$} from './dom.js?v=202612071908';
+import {wmo, WET, WET_KINDS} from './config.js?v=202612072241';
+import {$} from './dom.js?v=202612072241';
 
 // [יום, לילה] × שלושה צבעי שמיים מלמעלה למטה
 const SKY = {

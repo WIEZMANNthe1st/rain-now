@@ -8,13 +8,14 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, LEVELS, WET, level, compass} from './config.js?v=202612071908';
+import {LEADS, LEVELS, WET, level, compass} from './config.js?v=202612072241';
 
 // ---- ספים ----
 export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
 const MODEL_CAP = 1.4;          // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
 const LIKELY_FRAC = 0.4;        // בשורות קדימה: פחות מ־40% מהאזור רטוב = "ייתכן", לא ודאי
 const DRY_RUN = 3;              // "נפסק" = לפחות 3 דקות יבשות ברצף
+const GROW_RUN = 3;             // "מתגבר" = לפחות 3 דקות ברצף בדרגה גבוהה יותר בציר הדקות
 const START_WINDOW = 6;         // העוצמה בתחילת הגשם: המקסימום ב־5 הדקות הראשונות
 const EDGE_MIN = 15;            // טפטוף לפני אזור גשם: הגשם במכ"ם מגיע תוך 15 דקות
 const EDGE_MODEL = 0.2;         // ...והמודל מראה לפחות 0.2 מ"מ/שעה
@@ -88,12 +89,18 @@ function stopOrWeaken(rows, now, stopMin){
 }
 
 // "להתגבר": בהמשך צפוי (בוודאות סבירה) גשם בדרגה גבוהה יותר. הדרגה – הגבוהה ביותר בשורות;
-// הזמן – לפי ציר הדקות אם הוא מראה את ההתגברות, אחרת לפי השורה הראשונה
+// הזמן – לפי ציר הדקות אם הוא מראה התגברות שנמשכת, אחרת לפי השורה הראשונה.
+// שורה שבאה מהמודל (המכ"ם לא רואה שם גשם) לא מספיקה: כשהמכ"ם רואה גשם עכשיו, המודל השעתי
+// מגזים בדרך כלל, ו"צפוי להתגבר" על סמך מכ"ם יבש לא הגיוני
 function grow(rows, now, timeline){
-  const stronger = rows.slice(1).filter(r => r.likely && rank(r.rate) > rank(now.rate));
+  const stronger = rows.slice(1).filter(r => r.likely && !r.fromModel && rank(r.rate) > rank(now.rate));
   if (!stronger.length) return null;
   const peak = stronger.reduce((a, b) => b.rate > a.rate ? b : a), first = stronger[0];
-  const m = timeline ? timeline.findIndex((r, k) => k > 0 && k <= first.L && rank(r) > rank(now.rate)) : -1;
+  // קפיצה של דקה-שתיים בנקודה מעליך היא רעש בתוך הטפטוף, לא התגברות
+  const m = timeline ? timeline.findIndex((r, k) => {
+    const run = timeline.slice(k, k + GROW_RUN);
+    return k > 0 && k <= first.L && run.length === GROW_RUN && run.every(v => rank(v) > rank(now.rate));
+  }) : -1;
   return {kind: 'grow', min: m > 0 ? m : first.L, name: peak.level[1]};
 }
 

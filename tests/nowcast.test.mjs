@@ -89,6 +89,22 @@ test('התגברות רק באזור קטן ("ייתכן") לא מוכרזת', (
   assert.doesNotMatch(decide(R, dryModel).sub, /צפוי להתגבר/);
 });
 
+test('טפטוף עכשיו, המכ"ם יבש קדימה והמודל לבד רטוב: לא "צפוי להתגבר"', () => {
+  // המקרה מהמסך: טפטוף ~0.5 (רגע מתחת לסף של גשם קל), ב־10 "ייתכן טפטוף", ב־20 רק המודל (1.4), וקפיצה רגעית בציר הדקות בדקה 4
+  const timeline = Array.from({length: 31}, (_, m) => m === 4 ? 0.55 : m < 15 ? 0.45 : 0);
+  const R = radar({now: 0.45, timeline, out: [0.45, 0, 0.45]});
+  R.out[0].frac = 0.36; R.out[2].frac = 0.2;
+  const v = decide(R, [1.4, 1.4, 1.4]);
+  assert.equal(v.verdict, 'יורד עכשיו טפטוף');
+  assert.doesNotMatch(v.sub, /צפוי להתגבר/);
+});
+
+test('קפיצה של דקה בציר הדקות לא קובעת את זמן ההתגברות', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m === 4 ? 4 : m < 12 ? 1 : 4);
+  const v = decide(radar({now: 1, timeline, out: [1, 4, 4]}), dryModel);
+  assert.match(v.sub, /^צפוי להתגבר לגשם בינוני בעוד כ־12 דקות\./);
+});
+
 test('גשם מגיע בעוד 12 דקות ומודל חלש: "כנראה יורד עכשיו טפטוף"', () => {
   const timeline = Array.from({length: 31}, (_, m) => m >= 12 ? 1 : 0);
   const v = decide(radar({timeline, out: [0, 1, 1]}), [0.4, 0.4, 0.8]);
