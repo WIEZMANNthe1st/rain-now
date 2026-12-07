@@ -45,8 +45,8 @@ export function renderRain(R, model){
   const nowRate = rows[0].rate, nowFromModel = rows[0].fromModel;
   const first = rows.slice(1).find(r => r.rate >= WET);
   const t = radar && !nowFromModel ? timing(R.timeline, nowRate) : {};
-  // "צפוי להיפסק" רק אם גם השורות שאחרי (כולל תחזית המודל) יבשות. אחרת זו לכל היותר הפוגה קצרה
-  if (t.stop != null && rows.some(r => r.L >= t.stop && r.rate >= WET)) delete t.stop;
+  // "צפוי להיפסק" לפי המכ"ם, אלא אם המודל צופה גשם בהמשך (גשם שהמכ"ם לא רואה). אז זו לכל היותר הפוגה
+  if (t.stop != null && rows.some(r => r.L >= t.stop && r.fromModel)) delete t.stop;
 
   // ההתחלה לפי ציר הדקות (אם יש מכ"ם), אחרת לפי השורות
   const startMin = t.start ?? (first ? first.L : null), startLv = t.start != null ? level(t.startRate)[1] : first?.lv[1];
