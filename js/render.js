@@ -1,9 +1,9 @@
 // ציור החלקים בעמוד: מצב נוכחי, כרטיס הגשם, שעתי ויומי
-import {LEVELS, wmo, icon} from './config.js?v=202612070822';
-import {$, esc, hhmm} from './dom.js?v=202612070822';
-import {currentHourIndex} from './api.js?v=202612070822';
-import {decide} from './nowcast.js?v=202612070822';
-import {drawRadar} from './radar-map.js?v=202612070822';
+import {LEVELS, wmo, icon} from './config.js?v=202612071006';
+import {$, esc, hhmm} from './dom.js?v=202612071006';
+import {currentHourIndex} from './api.js?v=202612071006';
+import {decide} from './nowcast.js?v=202612071006';
+import {drawRadar} from './radar-map.js?v=202612071006';
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
 
 export function renderLegend(){
