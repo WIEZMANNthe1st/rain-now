@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612070746';
-import {$, esc, hhmm} from './dom.js?v=202612070746';
-import {compass} from './radar.js?v=202612070746';
-import {currentHourIndex} from './api.js?v=202612070746';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612070804';
+import {$, esc, hhmm} from './dom.js?v=202612070804';
+import {compass} from './radar.js?v=202612070804';
+import {currentHourIndex} from './api.js?v=202612070804';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -45,6 +45,8 @@ export function renderRain(R, model){
   const nowRate = rows[0].rate, nowFromModel = rows[0].fromModel;
   const first = rows.slice(1).find(r => r.rate >= WET);
   const t = radar && !nowFromModel ? timing(R.timeline, nowRate) : {};
+  // "צפוי להיפסק" רק אם גם השורות שאחרי (כולל תחזית המודל) יבשות. אחרת זו לכל היותר הפוגה קצרה
+  if (t.stop != null && rows.some(r => r.L >= t.stop && r.rate >= WET)) delete t.stop;
 
   // ההתחלה לפי ציר הדקות (אם יש מכ"ם), אחרת לפי השורות
   const startMin = t.start ?? (first ? first.L : null), startLv = t.start != null ? level(t.startRate)[1] : first?.lv[1];
