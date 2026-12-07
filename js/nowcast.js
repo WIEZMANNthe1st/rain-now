@@ -1,21 +1,36 @@
-// ההחלטה מה להציג על הגשם בחצי השעה הקרובה: שילוב המכ"ם והמודל, מתי מתחיל ומתי נפסק.
-// מודול טהור, בלי DOM, כדי שאפשר יהיה לבדוק אותו (ראו tests/nowcast.test.mjs)
-import {LEADS, LEVELS, WET, level, compass} from './config.js?v=202612071905';
+// ההחלטה מה להציג על הגשם בחצי השעה הקרובה: שילוב המכ"ם והמודל, מתי מתחיל, נפסק, נחלש או מתגבר.
+// מודול טהור, בלי DOM, כדי שאפשר יהיה לבדוק אותו (ראו tests/nowcast.test.mjs).
+//
+// השלבים ב־decide:
+//   1. buildRows   – שורה לכל טווח (עכשיו, 10, 20, 30) משילוב המכ"ם והמודל
+//   2. timing      – ציר הדקות של המכ"ם: מתי מתחיל / נפסק בנקודה מעליך
+//   3. leadingEdge – גשם מגיע בקרוב ואות חלש במודל: כנראה כבר מטפטף
+//   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
+//   5. startOf     – אם יבש: מתי מתחיל
+//   6. טקסטים     – כותרת ושורת הסבר
+import {LEADS, LEVELS, WET, level, compass} from './config.js?v=202612071908';
 
-export const MODEL_WET = 0.5;     // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש
-const MODEL_CAP = 1.4;            // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
-const DRY_RUN = 3;                // "נפסק" = לפחות 3 דקות יבשות ברצף
-const START_WINDOW = 6;           // העוצמה בתחילת הגשם: המקסימום ב־5 הדקות הראשונות
-const LIKELY_FRAC = 0.4;
-// טפטוף לפני אזור גשם: אם המכ"ם רואה גשם מגיע תוך EDGE_MIN דקות, מספיק אות חלש של המודל
-// (EDGE_MODEL ומעלה) כדי להניח שכבר מטפטף. בקצה הקדמי של הגשם מטפטף לפני שהמכ"ם רואה
-const EDGE_MIN = 15, EDGE_MODEL = 0.2;          // בתחזית קדימה: פחות מ־40% מהאזור רטוב = "ייתכן" ולא ודאי
+// ---- ספים ----
+export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
+const MODEL_CAP = 1.4;          // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
+const LIKELY_FRAC = 0.4;        // בשורות קדימה: פחות מ־40% מהאזור רטוב = "ייתכן", לא ודאי
+const DRY_RUN = 3;              // "נפסק" = לפחות 3 דקות יבשות ברצף
+const START_WINDOW = 6;         // העוצמה בתחילת הגשם: המקסימום ב־5 הדקות הראשונות
+const EDGE_MIN = 15;            // טפטוף לפני אזור גשם: הגשם במכ"ם מגיע תוך 15 דקות
+const EDGE_MODEL = 0.2;         // ...והמודל מראה לפחות 0.2 מ"מ/שעה
+const EDGE_RATE_MAX = 0.4;      // ...אז מניחים טפטוף (לכל היותר 0.4 מ"מ/שעה)
 
 const rank = rate => LEVELS.indexOf(level(rate));   // מיקום בסולם: 0 = אין גשם
+const isWet = rate => rate >= WET;
 
 export const inMinutes = m => m <= 1 ? 'בעוד כדקה' : `בעוד כ־${m} דקות`;
 
-// שורה לכל טווח: עכשיו, ואז 10/20/30 דקות.
+// ---- 1. שורות ----
+function makeRow(L, rate, {fromModel = false, likely = true, notes = []} = {}){
+  const lv = level(rate), wet = isWet(rate);
+  return {L, rate, level: lv, label: wet && !likely ? `ייתכן ${lv[1]}` : lv[1], likely: !wet || likely, notes, fromModel};
+}
+
 // R: תוצאת radarForecast (או null), model: עוצמות המודל במ"מ/שעה לכל אחד מ־LEADS
 function buildRows(R, model){
   const radar = !!(R && R.covered);
@@ -23,99 +38,123 @@ function buildRows(R, model){
   const modelAt = [model[0], ...model];
   return [0, ...LEADS].map((L, i) => {
     const rr = radarAt[i]?.rate ?? null, mm = modelAt[i];
-    let rate = rr ?? mm ?? 0, fromModel = false;
-    // גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם
-    if (rr != null && rr < WET && mm >= MODEL_WET){ rate = Math.min(mm, MODEL_CAP); fromModel = true; }
+    const fromModel = rr != null && !isWet(rr) && mm >= MODEL_WET;
+    const rate = fromModel ? Math.min(mm, MODEL_CAP) : (rr ?? mm ?? 0);
     // בשורות קדימה העיגול רחב. אם רק חלק קטן ממנו רטוב, הגשם אולי יעבור לידך
     const likely = L === 0 || fromModel || rr == null || radarAt[i].frac >= LIKELY_FRAC;
-    const name = level(rate)[1], wet = rate >= WET;
     const notes = [];
-    if (radar) notes.push(rr >= WET ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: לא רואה גשם');
-    if (mm != null) notes.push(`מודל: ${mm < WET ? 'יבש' : mm.toFixed(1) + ' מ"מ/שעה'}`);
-    return {L, rate, level: level(rate), label: wet && !likely ? `ייתכן ${name}` : name, likely: !wet || likely, notes, fromModel};
+    if (radar) notes.push(isWet(rr) ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: לא רואה גשם');
+    if (mm != null) notes.push(`מודל: ${isWet(mm) ? mm.toFixed(1) + ' מ"מ/שעה' : 'יבש'}`);
+    return makeRow(L, rate, {fromModel, likely, notes});
   });
 }
 
-// מתוך ציר הדקות של המכ"ם: מתי מתחיל הגשם (אם עכשיו יבש) או מתי ייפסק (אם עכשיו יורד)
+// ---- 2. ציר הדקות של המכ"ם (נקודה קטנה מעליך) ----
+// אם עכשיו יבש: מתי מתחיל ובאיזו עוצמה. אם יורד: מתי נפסק
 export function timing(tl, nowRate){
   if (!tl) return {};
-  if (nowRate < WET){
-    const start = tl.findIndex((r, m) => m > 0 && r >= WET);
+  if (!isWet(nowRate)){
+    const start = tl.findIndex((r, m) => m > 0 && isWet(r));
     return start < 0 ? {} : {start, startRate: Math.max(...tl.slice(start, start + START_WINDOW))};
   }
   const stop = tl.findIndex((r, m) => {
     const run = tl.slice(m, m + DRY_RUN);
-    return m > 0 && run.length === DRY_RUN && run.every(v => v < WET);
+    return m > 0 && run.length === DRY_RUN && run.every(v => !isWet(v));
   });
   return stop < 0 ? {} : {stop};
 }
 
+// ---- 3. טפטוף לפני אזור גשם ----
+// מחזיר שורת "עכשיו" חדשה ואת הגשם שבדרך, או null
+function leadingEdge(now, t, model){
+  if (t.start == null || t.start > EDGE_MIN || !(model[0] >= EDGE_MODEL)) return null;
+  const rate = Math.min(Math.max(model[0], WET), EDGE_RATE_MAX);
+  return {
+    now: makeRow(0, rate, {fromModel: true, notes: now.notes}),
+    coming: {min: t.start, name: level(t.startRate)[1]}
+  };
+}
+
+// ---- 4. מגמה כשיורד ----
+// ציר הדקות בודק נקודה קטנה מעליך, השורות – אזור רחב יותר וגם את המודל. לכן "להיפסק" רק אם
+// כל השורות שאחרי יבשות (או "ייתכן"); אם בהמשך גשם חלש יותר – "להיחלש"
+function stopOrWeaken(rows, now, stopMin){
+  if (stopMin == null) return null;
+  const later = rows.filter(r => r.L >= stopMin && r.likely);
+  const peak = Math.max(0, ...later.map(r => r.rate));
+  if (!isWet(peak)) return {kind: 'stop', min: stopMin};
+  if (rank(peak) < rank(now.rate)) return {kind: 'weaken', min: stopMin, name: level(peak)[1]};
+  return null;
+}
+
+// "להתגבר": בהמשך צפוי (בוודאות סבירה) גשם בדרגה גבוהה יותר. הדרגה – הגבוהה ביותר בשורות;
+// הזמן – לפי ציר הדקות אם הוא מראה את ההתגברות, אחרת לפי השורה הראשונה
+function grow(rows, now, timeline){
+  const stronger = rows.slice(1).filter(r => r.likely && rank(r.rate) > rank(now.rate));
+  if (!stronger.length) return null;
+  const peak = stronger.reduce((a, b) => b.rate > a.rate ? b : a), first = stronger[0];
+  const m = timeline ? timeline.findIndex((r, k) => k > 0 && k <= first.L && rank(r) > rank(now.rate)) : -1;
+  return {kind: 'grow', min: m > 0 ? m : first.L, name: peak.level[1]};
+}
+
+const trend = (rows, now, stopMin, timeline) => stopOrWeaken(rows, now, stopMin) ?? grow(rows, now, timeline);
+
+const TREND_TEXT = {
+  stop: t => `צפוי להיפסק ${inMinutes(t.min)}.`,
+  weaken: t => `צפוי להיחלש ל${t.name} ${inMinutes(t.min)}.`,
+  grow: t => `צפוי להתגבר ל${t.name} ${inMinutes(t.min)}.`
+};
+
+// ---- 5. התחלה: לפי ציר הדקות אם יש, אחרת לפי השורות ----
+function startOf(rows, startMin, startRate){
+  if (startMin != null) return {min: startMin, name: level(startRate)[1], exact: true};
+  const row = rows.slice(1).find(r => isWet(r.rate));
+  return row ? {min: row.L, name: row.label, exact: false} : null;
+}
+
+// ---- 6. טקסטים ----
 function source(R){
   if (!R) return 'המכ"ם לא זמין כרגע, מוצגת תחזית מודל בלבד';
   if (!R.covered) return 'אין כיסוי מכ"ם לנקודה, מוצגת תחזית מודל בלבד';
   return R.speed > 2 ? `הגשם בסביבה נע מכיוון ${compass(R.mv)} בכ־${Math.round(R.speed)} קמ"ש` : 'לפי המכ"ם ותחזית המודל';
 }
 
-// התוצאה: הכותרת, שורת ההסבר, השורות, ומה ויצמן והסצנה צריכים לדעת
+function verdictText(now, start){
+  if (isWet(now.rate)) return `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
+  if (start) return `${start.name} ${start.exact ? 'מתחיל ' : ''}${inMinutes(start.min)}`;
+  return 'לא צפוי גשם בחצי השעה הקרובה';
+}
+
+function subText(R, now, coming, tr){
+  const base = coming ? `לפי המכ"ם, ${coming.name === 'טפטוף' ? 'הגשם' : coming.name} יגיע ${inMinutes(coming.min)}. המודל מראה שכבר מטפטף לפניו.`
+    : now.fromModel ? 'המכ"ם לא רואה גשם מעליך, אבל המודל כן. גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם.'
+    : source(R);
+  return tr ? `${TREND_TEXT[tr.kind](tr)} ${base}` : base;
+}
+
+// ---- החלטה ----
+// מחזיר את הכותרת, שורת ההסבר, השורות, ומה ויצמן, הסצנה והכרטיס השעתי צריכים לדעת
 export function decide(R, model){
   const radar = !!(R && R.covered);
   const rows = buildRows(R, model);
-  let now = rows[0];
-  const t = radar && !now.fromModel ? timing(R.timeline, now.rate) : {};
+  const timeline = radar && !rows[0].fromModel ? R.timeline : null;
+  const t = timing(timeline, rows[0].rate);
 
-  // מכ"ם יבש מעליך, גשם מגיע בקרוב והמודל כבר מראה משהו: כנראה מטפטף
-  let edge = null;
-  if (t.start != null && t.start <= EDGE_MIN && model[0] >= EDGE_MODEL){
-    edge = {min: t.start, name: level(t.startRate)[1]};
-    const rate = Math.min(Math.max(model[0], WET), 0.4);
-    now = rows[0] = {...now, rate, level: level(rate), label: level(rate)[1], fromModel: true, likely: true};
-    delete t.start;
-  }
-  const nowRate = now.rate;
-  // ציר הדקות בודק נקודה קטנה מעליך, השורות – אזור רחב יותר (וגם את המודל).
-  // "צפוי להיפסק" רק אם גם כל השורות שאחרי יבשות. אחרת, אם בהמשך הגשם חלש יותר – "צפוי להיחלש"
-  if (t.stop != null){
-    const later = rows.filter(r => r.L >= t.stop && r.likely);
-    const peak = Math.max(0, ...later.map(r => r.rate));
-    if (peak >= WET){
-      if (rank(peak) < rank(nowRate)) t.weaken = {min: t.stop, name: level(peak)[1]};
-      delete t.stop;
-    }
-  }
+  const edge = leadingEdge(rows[0], t, model);
+  if (edge) rows[0] = edge.now;
+  const now = rows[0], wetNow = isWet(now.rate);
 
-  // "צפוי להתגבר": יורד עכשיו, ובהמשך צפוי (בוודאות סבירה) גשם בדרגה גבוהה יותר.
-  // הדרגה לפי השורות, והזמן לפי ציר הדקות אם הוא מראה את ההתגברות, אחרת לפי השורה
-  if (nowRate >= WET && !edge && t.stop == null && !t.weaken){
-    const stronger = rows.slice(1).filter(r => r.likely && rank(r.rate) > rank(nowRate));
-    if (stronger.length){
-      const peak = stronger.reduce((a, b) => b.rate > a.rate ? b : a);
-      const firstRow = stronger[0];
-      const tl = radar && !now.fromModel ? R.timeline : null;
-      const m = tl ? tl.findIndex((r, k) => k > 0 && k <= firstRow.L && rank(r) > rank(nowRate)) : -1;
-      t.grow = {min: m > 0 ? m : firstRow.L, name: peak.level[1]};
-    }
-  }
-
-  // ההתחלה לפי ציר הדקות (אם יש), אחרת לפי השורות
-  const firstRow = rows.slice(1).find(r => r.rate >= WET);
-  const start = t.start != null ? {min: t.start, name: level(t.startRate)[1], exact: true}
-    : firstRow ? {min: firstRow.L, name: firstRow.label, exact: false} : null;
-
-  let verdict;
-  if (nowRate >= WET) verdict = `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
-  else if (start) verdict = `${start.name} ${start.exact ? 'מתחיל ' : ''}${inMinutes(start.min)}`;
-  else verdict = 'לא צפוי גשם בחצי השעה הקרובה';
-
-  let sub = edge ? `לפי המכ"ם, ${edge.name === 'טפטוף' ? 'הגשם' : edge.name} יגיע ${inMinutes(edge.min)}. המודל מראה שכבר מטפטף לפניו.`
-    : now.fromModel ? 'המכ"ם לא רואה גשם מעליך, אבל המודל כן. גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם.' : source(R);
-  if (t.stop != null) sub = `צפוי להיפסק ${inMinutes(t.stop)}. ${sub}`;
-  else if (t.weaken) sub = `צפוי להיחלש ל${t.weaken.name} ${inMinutes(t.weaken.min)}. ${sub}`;
-  else if (t.grow) sub = `צפוי להתגבר ל${t.grow.name} ${inMinutes(t.grow.min)}. ${sub}`;
+  const tr = wetNow && !edge ? trend(rows, now, t.stop, timeline) : null;
+  const start = startOf(rows, edge ? null : t.start, t.startRate);   // כשמטפטף בקצה, הגשם שבדרך כבר בשורת ההסבר
 
   const worst = Math.max(...rows.map(r => r.rate));
   return {
-    rows, verdict, sub, radar,
-    accent: worst >= WET ? level(worst)[2] : null,
-    nowRate, first: start ? start.min : null, firstLv: start ? start.name : null
+    rows, radar,
+    verdict: verdictText(now, wetNow ? null : start),
+    sub: subText(R, now, edge?.coming, tr),
+    accent: isWet(worst) ? level(worst)[2] : null,
+    nowRate: now.rate,
+    first: start ? start.min : null,
+    firstLv: start ? start.name : null
   };
 }
