@@ -134,3 +134,5 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline
 .note{font-size:13px;color:var(--mute);margin-top:26px;line-height:1.6}
 .note a{color:var(--blue)}
 .status a{color:var(--blue)}
+
+.strip i.maybe{opacity:.45;background:repeating-linear-gradient(135deg,var(--c) 0 6px,transparent 6px 10px)}

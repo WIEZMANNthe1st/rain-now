@@ -60,6 +60,24 @@ test('אין כיסוי מכ"ם', () => {
   assert.match(v.sub, /אין כיסוי מכ"ם/);
 });
 
+test('נקודה מעליך מתייבשת אבל באזור עדיין טפטוף: "צפוי להיחלש", לא "להיפסק"', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m < 6 ? 0.6 : 0);
+  const v = decide(radar({now: 0.6, timeline, out: [0.3, 0.3, 0.8]}), dryModel);
+  assert.doesNotMatch(v.sub, /צפוי להיפסק/);
+  assert.doesNotMatch(v.sub, /צפוי להיחלש/);   // ב־30 דקות שוב גשם קל, כמו עכשיו: לא החלשות
+  const w = decide(radar({now: 0.6, timeline, out: [0.3, 0.3, 0.3]}), dryModel);
+  assert.match(w.sub, /^צפוי להיחלש לטפטוף בעוד כ־6 דקות\./);
+});
+
+test('גשם בחלק קטן מהאזור קדימה: "ייתכן", ולא חוסם "צפוי להיפסק"', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m < 9 ? 1.3 : 0);
+  const R = radar({now: 1.3, timeline, out: [1.3, 0, 0]});
+  R.out[0].frac = 0.29;
+  const v = decide(R, dryModel);
+  assert.equal(v.rows[1].label, 'ייתכן גשם קל');
+  assert.match(v.sub, /^צפוי להיפסק בעוד כ־9 דקות\./);
+});
+
 test('הפוגה של פחות מ־3 דקות היא לא הפסקה', () => {
   const tl = Array.from({length: 31}, (_, m) => (m === 5 || m === 6) ? 0 : 1);
   assert.deepEqual(timing(tl, 1), {});

@@ -1,9 +1,9 @@
 // ציור החלקים בעמוד: מצב נוכחי, כרטיס הגשם, שעתי ויומי
-import {LEVELS, wmo, icon} from './config.js?v=202612071031';
-import {$, esc, hhmm} from './dom.js?v=202612071031';
-import {currentHourIndex} from './api.js?v=202612071031';
-import {decide} from './nowcast.js?v=202612071031';
-import {drawRadar} from './radar-map.js?v=202612071031';
+import {LEVELS, wmo, icon} from './config.js?v=202612071747';
+import {$, esc, hhmm} from './dom.js?v=202612071747';
+import {currentHourIndex} from './api.js?v=202612071747';
+import {decide} from './nowcast.js?v=202612071747';
+import {drawRadar} from './radar-map.js?v=202612071747';
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
 
 export function renderLegend(){
@@ -29,8 +29,8 @@ export function renderRain(R, model){
   $('verdict').textContent = v.verdict;
   $('sub').textContent = v.sub;
   $('rainCard').style.setProperty('--c', v.accent || 'var(--line)');
-  $('strip').innerHTML = v.rows.map(r => `<i style="--c:${r.level[2]}"></i>`).join('');
-  $('rows').innerHTML = v.rows.map(r => `<div class="row" style="--c:${r.level[2]}"><div class="l num">${r.L ? `בעוד ${r.L} דק'` : 'עכשיו'}</div><div class="t">${esc(r.level[1])}</div><div class="m">${r.notes.map(esc).join('<br>')}</div></div>`).join('');
+  $('strip').innerHTML = v.rows.map(r => `<i style="--c:${r.level[2]}"${r.likely ? '' : ' class="maybe"'}></i>`).join('');
+  $('rows').innerHTML = v.rows.map(r => `<div class="row" style="--c:${r.level[2]}"><div class="l num">${r.L ? `בעוד ${r.L} דק'` : 'עכשיו'}</div><div class="t">${esc(r.label)}</div><div class="m">${r.notes.map(esc).join('<br>')}</div></div>`).join('');
   $('radarBox').classList.toggle('hide', !v.radar);
   if (v.radar) drawRadar(R);
   return v;

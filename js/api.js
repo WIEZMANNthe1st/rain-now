@@ -1,5 +1,5 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {LEADS} from './config.js?v=202612071031';
+import {LEADS} from './config.js?v=202612071747';
 
 const getJSON = async (url, opts) => (await fetch(url, opts)).json();
 

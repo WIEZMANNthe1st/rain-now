@@ -1,11 +1,14 @@
 // ההחלטה מה להציג על הגשם בחצי השעה הקרובה: שילוב המכ"ם והמודל, מתי מתחיל ומתי נפסק.
 // מודול טהור, בלי DOM, כדי שאפשר יהיה לבדוק אותו (ראו tests/nowcast.test.mjs)
-import {LEADS, WET, level, compass} from './config.js?v=202612071031';
+import {LEADS, LEVELS, WET, level, compass} from './config.js?v=202612071747';
 
 export const MODEL_WET = 0.5;     // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש
 const MODEL_CAP = 1.4;            // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
 const DRY_RUN = 3;                // "נפסק" = לפחות 3 דקות יבשות ברצף
 const START_WINDOW = 6;           // העוצמה בתחילת הגשם: המקסימום ב־5 הדקות הראשונות
+const LIKELY_FRAC = 0.4;          // בתחזית קדימה: פחות מ־40% מהאזור רטוב = "ייתכן" ולא ודאי
+
+const rank = rate => LEVELS.indexOf(level(rate));   // מיקום בסולם: 0 = אין גשם
 
 export const inMinutes = m => m <= 1 ? 'בעוד כדקה' : `בעוד כ־${m} דקות`;
 
@@ -20,10 +23,13 @@ function buildRows(R, model){
     let rate = rr ?? mm ?? 0, fromModel = false;
     // גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם
     if (rr != null && rr < WET && mm >= MODEL_WET){ rate = Math.min(mm, MODEL_CAP); fromModel = true; }
+    // בשורות קדימה העיגול רחב. אם רק חלק קטן ממנו רטוב, הגשם אולי יעבור לידך
+    const likely = L === 0 || fromModel || rr == null || radarAt[i].frac >= LIKELY_FRAC;
+    const name = level(rate)[1], wet = rate >= WET;
     const notes = [];
     if (radar) notes.push(rr >= WET ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: לא רואה גשם');
     if (mm != null) notes.push(`מודל: ${mm < WET ? 'יבש' : mm.toFixed(1) + ' מ"מ/שעה'}`);
-    return {L, rate, level: level(rate), notes, fromModel};
+    return {L, rate, level: level(rate), label: wet && !likely ? `ייתכן ${name}` : name, likely: !wet || likely, notes, fromModel};
   });
 }
 
@@ -54,13 +60,21 @@ export function decide(R, model){
   const now = rows[0], nowRate = now.rate;
 
   const t = radar && !now.fromModel ? timing(R.timeline, nowRate) : {};
-  // "צפוי להיפסק" לפי המכ"ם, אלא אם המודל צופה בהמשך גשם שהמכ"ם לא רואה. אז זו לכל היותר הפוגה
-  if (t.stop != null && rows.some(r => r.L >= t.stop && r.fromModel)) delete t.stop;
+  // ציר הדקות בודק נקודה קטנה מעליך, השורות – אזור רחב יותר (וגם את המודל).
+  // "צפוי להיפסק" רק אם גם כל השורות שאחרי יבשות. אחרת, אם בהמשך הגשם חלש יותר – "צפוי להיחלש"
+  if (t.stop != null){
+    const later = rows.filter(r => r.L >= t.stop && r.likely);
+    const peak = Math.max(0, ...later.map(r => r.rate));
+    if (peak >= WET){
+      if (rank(peak) < rank(nowRate)) t.weaken = {min: t.stop, name: level(peak)[1]};
+      delete t.stop;
+    }
+  }
 
   // ההתחלה לפי ציר הדקות (אם יש), אחרת לפי השורות
   const firstRow = rows.slice(1).find(r => r.rate >= WET);
   const start = t.start != null ? {min: t.start, name: level(t.startRate)[1], exact: true}
-    : firstRow ? {min: firstRow.L, name: firstRow.level[1], exact: false} : null;
+    : firstRow ? {min: firstRow.L, name: firstRow.label, exact: false} : null;
 
   let verdict;
   if (nowRate >= WET) verdict = `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
@@ -69,6 +83,7 @@ export function decide(R, model){
 
   let sub = now.fromModel ? 'המכ"ם לא רואה גשם מעליך, אבל המודל כן. גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם.' : source(R);
   if (t.stop != null) sub = `צפוי להיפסק ${inMinutes(t.stop)}. ${sub}`;
+  else if (t.weaken) sub = `צפוי להיחלש ל${t.weaken.name} ${inMinutes(t.weaken.min)}. ${sub}`;
 
   const worst = Math.max(...rows.map(r => r.rate));
   return {
