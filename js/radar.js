@@ -1,5 +1,5 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour, dirName} from './config.js?v=202612070804';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612070822';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
@@ -113,5 +113,3 @@ export async function radarForecast(lat, lon){
   };
 }
 
-// הכיוון שממנו מגיע הגשם (הפוך לכיוון התנועה; במסך y גדל דרומה)
-export const compass = mv => dirName(Math.atan2(mv.dx, -mv.dy) * 180 / Math.PI + 180);

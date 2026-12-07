@@ -70,6 +70,10 @@ export const WET_KINDS = ['drizzle', 'rain', 'heavy', 'storm', 'snow'];
 const DIRS = ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'];
 export const dirName = deg => DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 
+// תנועת הגשם במסך (dx, dy; y גדל דרומה): לאן הוא הולך במעלות, ומאיפה הוא מגיע בשם
+export const heading = mv => (Math.atan2(mv.dx, -mv.dy) * 180 / Math.PI + 360) % 360;
+export const compass = mv => dirName(heading(mv) + 180);
+
 // מזהה האייקון (symbol ב־index.html) לפי קוד ויום/לילה
 // mm (רשות): עוצמת גשם במ"מ/שעה. אם יורד גשם והקוד לא מראה זאת, האייקון מראה גשם
 export function icon(code, isDay, mm = 0){
