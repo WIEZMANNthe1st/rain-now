@@ -1,8 +1,8 @@
 // ציור החלקים בעמוד: מצב נוכחי, גשם בחצי השעה, מפת מכ"ם, שעתי ויומי
-import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612070737';
-import {$, esc, hhmm} from './dom.js?v=202612070737';
-import {compass} from './radar.js?v=202612070737';
-import {currentHourIndex} from './api.js?v=202612070737';
+import {LEADS, LEVELS, level, wmo, icon, WET, TILE} from './config.js?v=202612070746';
+import {$, esc, hhmm} from './dom.js?v=202612070746';
+import {compass} from './radar.js?v=202612070746';
+import {currentHourIndex} from './api.js?v=202612070746';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
@@ -28,27 +28,32 @@ export function renderNow(place, W){
 // מחזיר את עוצמת הגשם עכשיו ואת הדקה הראשונה שבה צפוי גשם
 export function renderRain(R, model){
   const radar = R && R.covered;
-  const nowRate = radar ? R.now : (model[0] ?? 0);
   // שורה לכל טווח: עכשיו, ואז 10/20/30 דקות
   const radarAt = [radar ? {rate: R.now, frac: R.nowFrac} : null, ...LEADS.map((L, i) => radar ? R.out[i] : null)];
   const modelAt = [model[0], ...model];
   const rows = [0, ...LEADS].map((L, i) => {
     const rr = radarAt[i]?.rate ?? null, mm = modelAt[i];
-    const rate = rr ?? mm ?? 0, lv = level(rate), notes = [];
-    if (radar) notes.push(rr >= WET ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: אין גשם בדרך');
+    let rate = rr ?? mm ?? 0, fromModel = false;
+    // גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם. אם המכ"ם יבש והמודל צופה גשם של ממש, מאמינים למודל,
+    // אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
+    if (rr != null && rr < WET && mm >= MODEL_WET){ rate = Math.min(mm, 1.4); fromModel = true; }
+    const lv = level(rate), notes = [];
+    if (radar) notes.push(rr >= WET ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: לא רואה גשם');
     if (mm != null) notes.push(`מודל: ${mm < WET ? 'יבש' : mm.toFixed(1) + ' מ"מ/שעה'}`);
-    return {L, rate, lv, notes};
+    return {L, rate, lv, notes, fromModel};
   });
+  const nowRate = rows[0].rate, nowFromModel = rows[0].fromModel;
   const first = rows.slice(1).find(r => r.rate >= WET);
-  const t = radar ? timing(R.timeline, nowRate) : {};
+  const t = radar && !nowFromModel ? timing(R.timeline, nowRate) : {};
 
   // ההתחלה לפי ציר הדקות (אם יש מכ"ם), אחרת לפי השורות
   const startMin = t.start ?? (first ? first.L : null), startLv = t.start != null ? level(t.startRate)[1] : first?.lv[1];
-  $('verdict').textContent = nowRate >= WET ? `יורד עכשיו ${level(nowRate)[1]}`
+  $('verdict').textContent = nowRate >= WET ? `${nowFromModel ? 'כנראה ' : ''}יורד עכשיו ${level(nowRate)[1]}`
     : startMin != null ? `${startLv} ${t.start != null ? 'מתחיל ' : ''}${inMinutes(startMin)}` : 'לא צפוי גשם בחצי השעה הקרובה';
   $('sub').textContent = radar
     ? (R.speed > 2 ? `הגשם בסביבה נע מכיוון ${compass(R.mv)} בכ־${Math.round(R.speed)} קמ"ש` : 'לפי המכ"ם ותחזית המודל')
     : (R && !R.covered ? 'אין כיסוי מכ"ם לנקודה, מוצגת תחזית מודל בלבד' : 'המכ"ם לא זמין כרגע, מוצגת תחזית מודל בלבד');
+  if (nowFromModel) $('sub').textContent = 'המכ"ם לא רואה גשם מעליך, אבל המודל כן. גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם.';
   if (t.stop != null) $('sub').textContent = `צפוי להיפסק ${inMinutes(t.stop)}. ` + $('sub').textContent;
 
   const worst = Math.max(nowRate, ...rows.map(r => r.rate));
@@ -60,6 +65,7 @@ export function renderRain(R, model){
   return {nowRate, first: startMin, firstLv: startLv ?? null};
 }
 
+const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש
 const inMinutes = m => m <= 1 ? 'בעוד כדקה' : `בעוד כ־${m} דקות`;
 
 // מתוך ציר הדקות: מתי מתחיל הגשם (אם עכשיו יבש) או מתי ייפסק (אם עכשיו יורד)
