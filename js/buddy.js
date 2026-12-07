@@ -1,6 +1,6 @@
 // ויצמן: מדבקה ובועת דיבור שמשתנות לפי מזג האוויר
-import {wmo, WET, WET_KINDS} from './config.js?v=202612071747';
-import {$, hhmm} from './dom.js?v=202612071747';
+import {wmo, WET, WET_KINDS} from './config.js?v=202612071904';
+import {$, hhmm} from './dom.js?v=202612071904';
 
 const STICKER = {
   rain: 'assets/weitzman-rain.webp',

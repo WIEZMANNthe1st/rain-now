@@ -78,6 +78,17 @@ test('גשם בחלק קטן מהאזור קדימה: "ייתכן", ולא חו�
   assert.match(v.sub, /^צפוי להיפסק בעוד כ־9 דקות\./);
 });
 
+test('גשם קל עכשיו ובינוני בהמשך: "צפוי להתגבר"', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m < 7 ? 1 : 4);
+  const v = decide(radar({now: 1, timeline, out: [4, 9, 4]}), dryModel);
+  assert.match(v.sub, /^צפוי להתגבר לגשם חזק בעוד כ־7 דקות\./);   // הדרגה הגבוהה ביותר, מתי שמתחילה ההתגברות
+});
+
+test('התגברות רק באזור קטן ("ייתכן") לא מוכרזת', () => {
+  const R = radar({now: 1, out: [4, 1, 1]}); R.out[0].frac = 0.2;
+  assert.doesNotMatch(decide(R, dryModel).sub, /צפוי להתגבר/);
+});
+
 test('הפוגה של פחות מ־3 דקות היא לא הפסקה', () => {
   const tl = Array.from({length: 31}, (_, m) => (m === 5 || m === 6) ? 0 : 1);
   assert.deepEqual(timing(tl, 1), {});
