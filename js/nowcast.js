@@ -1,6 +1,6 @@
 // ההחלטה מה להציג על הגשם בחצי השעה הקרובה: שילוב המכ"ם והמודל, מתי מתחיל ומתי נפסק.
 // מודול טהור, בלי DOM, כדי שאפשר יהיה לבדוק אותו (ראו tests/nowcast.test.mjs)
-import {LEADS, WET, level, compass} from './config.js?v=202612071006';
+import {LEADS, WET, level, compass} from './config.js?v=202612071031';
 
 export const MODEL_WET = 0.5;     // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש
 const MODEL_CAP = 1.4;            // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם

@@ -1,16 +1,17 @@
 // נקודת הכניסה: חיפוש, מיקום, רענון, וחיבור כל החלקים
-import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612071006';
-import {$, esc, clockNow} from './dom.js?v=202612071006';
-import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612071006';
-import {radarForecast} from './radar.js?v=202612071006';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612071006';
-import {initScene, scene} from './scene.js?v=202612071006';
-import {buddy} from './buddy.js?v=202612071006';
+import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612071031';
+import {$, esc, clockNow} from './dom.js?v=202612071031';
+import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612071031';
+import {radarForecast} from './radar.js?v=202612071031';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612071031';
+import {initScene, scene} from './scene.js?v=202612071031';
+import {buddy} from './buddy.js?v=202612071031';
 
 let current = null, timer = null;
 
-function setStatus(text, {busy = false, showRefresh = false} = {}){
-  $('status').innerHTML = (busy ? '<span class="spin"></span>' : '') + `<span>${esc(text)}</span>`
+function setStatus(text, {busy = false, showRefresh = false, link = null} = {}){
+  $('status').innerHTML = (busy ? '<span class="spin"></span>' : '') + `<span>${esc(text)}`
+    + (link ? ` · <a href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.text)}</a>` : '') + '</span>'
     + (showRefresh ? '<button type="button" class="ghost" id="rf">רענון</button>' : '');
   if (showRefresh) $('rf').onclick = () => refresh(true);
 }
@@ -34,7 +35,8 @@ async function run(place){
   $('out').classList.remove('hide');
 
   const acc = place.gps && place.acc ? ` · דיוק המיקום כ־${place.acc >= 1000 ? (place.acc / 1000).toFixed(1) + ' ק"מ' : place.acc + ' מ\''}` : '';
-  setStatus(`עודכן ב־${clockNow()} · מתרענן כל 5 דקות${acc}`, {showRefresh: true});
+  setStatus(`עודכן ב־${clockNow()} · מתרענן כל 5 דקות${acc}`, {showRefresh: true,
+    link: place.gps ? {href: `https://www.google.com/maps?q=${place.lat},${place.lon}`, text: 'איפה זה במפה?'} : null});
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(place)); } catch(e){}
   timer = setTimeout(() => refresh(), REFRESH_MS);
 }
@@ -57,26 +59,47 @@ const GEO_ERRORS = {
   3: 'איתור המיקום לקח יותר מדי זמן. נסו שוב או הקלידו שם יישוב.'
 };
 
-const GEO_OPTS = {enableHighAccuracy: true, timeout: 15000, maximumAge: 60_000};   // מיקום מדויק, עד דקה אחורה
-const getPosition = fresh => new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, fresh ? {...GEO_OPTS, maximumAge: 0} : GEO_OPTS));
+// איתור מיקום. הטלפון מחזיר לפעמים קודם מיקום ישן או גס, ורק אחר כך מיקום מדויק,
+// לכן ממשיכים להאזין עד 20 שניות ומעדכנים כשמגיע מיקום טוב יותר
+const WATCH_MS = 20_000, GOOD_ENOUGH_M = 100;
+let watchId = null;
 
-// איתור מיקום והרצה. quiet: רענון ברקע – בכישלון נשארים עם המיקום הקודם בלי הודעת שגיאה.
-// fresh: לחיצה של המשתמש – מיקום חדש לגמרי, בלי מיקום שמור מהדקה האחרונה
-async function locate({quiet = false, fresh = false} = {}){
+function stopWatch(){ if (watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; } }
+
+const distKm = (a, b) => 111 * Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180));
+
+async function useFix(coords){
+  const lat = +coords.latitude.toFixed(4), lon = +coords.longitude.toFixed(4), acc = Math.round(coords.accuracy);
+  const n = await placeName(lat, lon);
+  $('q').value = n.name === HERE ? '' : n.name;
+  run({name: n.name, extra: [n.extra, 'לפי המיקום שלך'].filter(Boolean).join(' · '), lat, lon, gps: true, acc});
+  return {lat, lon, acc};
+}
+
+// quiet: רענון ברקע – בכישלון נשארים עם המיקום הקודם בלי הודעת שגיאה.
+// fresh: לחיצה של המשתמש – בלי מיקום שמור מהדקה האחרונה
+function locate({quiet = false, fresh = false} = {}){
   if (!window.isSecureContext || !navigator.geolocation){
     setStatus('איתור מיקום עובד רק כשהאפליקציה פתוחה מכתובת אינטרנט מאובטחת (https). אפשר להקליד שם יישוב.'); return;
   }
   if (!quiet) setStatus('מאתר מיקום…', {busy: true});
-  try {
-    const {coords} = await getPosition(fresh);
-    const lat = +coords.latitude.toFixed(4), lon = +coords.longitude.toFixed(4), acc = Math.round(coords.accuracy);
-    const n = await placeName(lat, lon);
-    $('q').value = n.name === HERE ? '' : n.name;
-    run({name: n.name, extra: [n.extra, 'לפי המיקום שלך'].filter(Boolean).join(' · '), lat, lon, gps: true, acc});
-  } catch(err){
-    if (quiet && current) run(current);
-    else setStatus(GEO_ERRORS[err.code] || 'לא הצלחתי לאתר מיקום. נסו שוב או הקלידו שם יישוב.');
-  }
+  stopWatch();
+  let best = null;
+  watchId = navigator.geolocation.watchPosition(async ({coords}) => {
+      const fix = {lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy};
+      // מעדכנים בפעם הראשונה, כשהדיוק השתפר משמעותית, או כשהמיקום זז יותר מהדיוק שהיה
+      const better = !best || (fix.acc < best.acc / 2 && best.acc > 200) || distKm(fix, best) > Math.max(1, best.acc / 1000);
+      if (better){ best = fix; await useFix(coords); }
+      if (fix.acc <= GOOD_ENOUGH_M) stopWatch();
+    },
+    err => {
+      if (best) return;   // כבר יש מיקום, מתעלמים
+      stopWatch();
+      if (quiet && current) run(current);
+      else setStatus(GEO_ERRORS[err.code] || 'לא הצלחתי לאתר מיקום. נסו שוב או הקלידו שם יישוב.');
+    },
+    {enableHighAccuracy: true, timeout: 15000, maximumAge: fresh ? 0 : 60_000});
+  setTimeout(stopWatch, WATCH_MS);
 }
 
 // רענון: כשעובדים לפי מיקום, מאתרים מחדש (אולי זזתם). אחרת אותו יישוב
