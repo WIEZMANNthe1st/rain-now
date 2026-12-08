@@ -1,5 +1,5 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612082221';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612082224';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
@@ -91,10 +91,11 @@ export async function radarForecast(lat, lon){
   const kmPx = 40075 * Math.cos(lat * Math.PI / 180) / (N * 2**ZOOM);
   const c = N / 2;
 
-  // הגשם שיגיע ליישוב בעוד L דקות נמצא עכשיו "במעלה הזרם"
-  // התמונה האחרונה בת age דקות, לכן גם "עכשיו" מוזז לפי תנועת הגשם
+  // הגשם שיגיע ליישוב בעוד m דקות נמצא עכשיו "במעלה הזרם".
+  // התמונה האחרונה בת age דקות, לכן גם "עכשיו" מוזז לפי תנועת הגשם. k: מספר צעדים של 10 דקות
+  const upstream = m => { const k = (age + m) / 10; return {k, px: c - mv.dx * k, py: c - mv.dy * k}; };
   const at = minutes => {
-    const k = (age + minutes) / 10, px = c - mv.dx * k, py = c - mv.dy * k;
+    const {k, px, py} = upstream(minutes);
     return {px, py, ...sample(last, px, py, 2 + 1.2 * k)};   // רדיוס גדל עם אי־הוודאות
   };
   const out = LEADS.map(L => ({L, ...at(L)}));
@@ -102,8 +103,8 @@ export async function radarForecast(lat, lon){
 
   // ציר זמן דקה־דקה לאורך המסלול, בעיגול קטן וקבוע (כ־1.5 ק"מ), כדי לזהות מתי בדיוק הגשם מתחיל או נפסק
   const timeline = Array.from({length: 31}, (_, m) => {
-    const k = (age + m) / 10;
-    return sample(last, c - mv.dx * k, c - mv.dy * k, 1.5).rate;
+    const {px, py} = upstream(m);
+    return sample(last, px, py, 1.5).rate;
   });
 
   return {

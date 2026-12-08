@@ -42,6 +42,7 @@ export const LEVELS = [
 ];
 export const level = rate => LEVELS.find(l => rate < l[0]);
 export const WET = 0.1;  // מ"מ/שעה: מכאן זה נחשב גשם
+export const MOVING_KMH = 2;   // מתחת לזה אין לגשם תנועה ברורה
 
 // קוד WMO ← [סוג, תיאור בעברית]
 export function wmo(c){
@@ -66,6 +67,14 @@ export function wmo(c){
 
 export const WET_KINDS = ['drizzle', 'rain', 'heavy', 'storm', 'snow'];
 
+// סוג מזג האוויר לפי הקוד, אבל אם נמדד גשם (mm, מ"מ/שעה) והקוד לא מראה גשם – סוג הגשם לפי העוצמה.
+// הספים תואמים ל־LEVELS: מגשם קל "rain", מגשם חזק "heavy"
+export function kindWithRain(code, mm = 0){
+  const k = wmo(code)[0];
+  if (mm < WET || WET_KINDS.includes(k)) return k;
+  return mm >= 8 ? 'heavy' : mm >= 0.5 ? 'rain' : 'drizzle';
+}
+
 // שם כיוון לפי מעלות (0 = צפון, 90 = מזרח)
 const DIRS = ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'];
 export const dirName = deg => DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
@@ -77,7 +86,6 @@ export const compass = mv => dirName(heading(mv) + 180);
 // מזהה האייקון (symbol ב־index.html) לפי קוד ויום/לילה
 // mm (רשות): עוצמת גשם במ"מ/שעה. אם יורד גשם והקוד לא מראה זאת, האייקון מראה גשם
 export function icon(code, isDay, mm = 0){
-  let k = wmo(code)[0];
-  if (mm >= 0.1 && !WET_KINDS.includes(k)) k = mm >= 4 ? 'heavy' : mm >= 0.5 ? 'rain' : 'drizzle';
+  const k = kindWithRain(code, mm);
   return '#i-' + (k === 'clear' || k === 'partly' ? `${k}-${isDay ? 'd' : 'n'}` : k);
 }

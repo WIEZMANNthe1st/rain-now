@@ -1,6 +1,6 @@
 // הסצנה בראש העמוד: השמיים, האפקטים והתאורה סביב תמונת הבית משתנים לפי מזג האוויר
-import {wmo, WET, WET_KINDS} from './config.js?v=202612082221';
-import {$} from './dom.js?v=202612082221';
+import {kindWithRain} from './config.js?v=202612082224';
+import {$} from './dom.js?v=202612082224';
 
 // [יום, לילה] × שלושה צבעי שמיים מלמעלה למטה
 const SKY = {
@@ -32,9 +32,7 @@ export function initScene(){
 }
 
 export function scene(code, isDay, nowRate){
-  let k = wmo(code)[0];
-  // אם המכ"ם רואה גשם עכשיו, הוא גובר על המודל
-  if (nowRate >= WET && !WET_KINDS.includes(k)) k = nowRate >= 8 ? 'heavy' : nowRate >= 0.5 ? 'rain' : 'drizzle';
+  const k = kindWithRain(code, nowRate);   // אם המכ"ם רואה גשם עכשיו, הוא גובר על המודל
 
   const sky = SKY[k][isDay ? 0 : 1];
   ['sk1', 'sk2', 'sk3'].forEach((id, i) => $(id).setAttribute('stop-color', sky[i]));
