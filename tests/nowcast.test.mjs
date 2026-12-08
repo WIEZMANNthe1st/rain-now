@@ -112,6 +112,29 @@ test('גשם מגיע בעוד 12 דקות ומודל חלש: "כנראה יור
   assert.match(v.sub, /^לפי המכ"ם, גשם קל יגיע בעוד כ־12 דקות/);
 });
 
+test('מודל יבש, גשם במכ"ם בעוד 15 דקות וכ־6 ק"מ: "ייתכן שיורד עכשיו טפטוף"', () => {
+  // המקרה מ־8.12: המכ"ם הראה טפטוף בעוד 15 דקות (23 קמ"ש), המודל יבש, ובפועל כבר טפטף
+  const timeline = Array.from({length: 31}, (_, m) => m >= 15 ? 0.2 : 0);
+  const R = radar({timeline, out: [0.2, 0.6, 0.6], speed: 23});
+  R.out[0].frac = 0.31;
+  const v = decide(R, dryModel);
+  assert.equal(v.verdict, 'ייתכן שיורד עכשיו טפטוף');
+  assert.equal(v.rows[0].label, 'ייתכן טפטוף');
+  assert.match(v.sub, /^לפי המכ"ם, הגשם יגיע בעוד כ־15 דקות\. טפטוף חלש/);
+});
+
+test('מודל יבש וגשם במכ"ם רחוק מ־6 ק"מ: עדיין "מתחיל בעוד"', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m >= 12 ? 1 : 0);
+  const v = decide(radar({timeline, out: [0, 1, 1], speed: 40}), dryModel);   // 8 ק"מ
+  assert.equal(v.verdict, 'גשם קל מתחיל בעוד כ־12 דקות');
+});
+
+test('מודל יבש וגשם שכמעט לא זז: לא מניחים טפטוף', () => {
+  const timeline = Array.from({length: 31}, (_, m) => m >= 8 ? 1 : 0);
+  const v = decide(radar({timeline, out: [1, 1, 1], speed: 1}), dryModel);
+  assert.equal(v.verdict, 'גשם קל מתחיל בעוד כ־8 דקות');
+});
+
 test('גשם רחוק (מעל 15 דקות) לא מפעיל את כלל הטפטוף', () => {
   const timeline = Array.from({length: 31}, (_, m) => m >= 20 ? 1 : 0);
   const v = decide(radar({timeline, out: [0, 1, 1]}), [0.4, 0.4, 0.4]);
