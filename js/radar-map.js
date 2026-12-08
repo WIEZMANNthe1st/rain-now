@@ -1,6 +1,6 @@
 // מפת המכ"ם: 120 הק"מ סביב היישוב, טבעות מרחק, מסלול הגשם ותנועת העננים
-import {TILE, MOVING_KMH, heading, compass} from './config.js?v=202612082224';
-import {$, esc} from './dom.js?v=202612082224';
+import {TILE, MOVING_KMH, heading, compass} from './config.js?v=202612082227';
+import {$, esc} from './dom.js?v=202612082227';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const VIEW_KM = 120;

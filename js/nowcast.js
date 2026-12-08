@@ -8,7 +8,7 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612082224';
+import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612082227';
 
 // ---- ספים ----
 export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
@@ -111,6 +111,17 @@ function grow(rows, now, timeline){
   return {kind: 'grow', min: m > 0 ? m : first.L, name: peak.level[1]};
 }
 
+// כשמתגבר לפי ציר הדקות, שורה מאותה דקה והלאה שעדיין חלשה ממנו (העיגול הרחב עוד מראה את החלש)
+// מקבלת את דרגת ציר הדקות כ"ייתכן", כדי שהפסים לא יסתרו את הכותרת
+function alignGrowth(rows, tr, timeline){
+  if (tr?.kind !== 'grow' || !timeline) return;
+  for (const [i, r] of rows.entries()){
+    const tl = timeline[r.L];
+    if (r.L < tr.min || tl == null || rank(tl) <= rank(r.rate)) continue;
+    rows[i] = makeRow(r.L, tl, {likely: false, notes: [...r.notes, `על המסלול מעליך: כ־${tl.toFixed(1)} מ"מ/שעה`]});
+  }
+}
+
 const trend = (rows, now, stopMin, timeline) => stopOrWeaken(rows, now, stopMin) ?? grow(rows, now, timeline);
 
 const TREND_TEXT = {
@@ -166,6 +177,7 @@ export function decide(R, model){
   const now = rows[0], wetNow = isWet(now.rate);
 
   const tr = wetNow && !edge ? trend(rows, now, t.stop, timeline) : null;
+  alignGrowth(rows, tr, timeline);
   const start = startOf(rows, edge ? null : t.start, t.startRate);   // כשמטפטף בקצה, הגשם שבדרך כבר בשורת ההסבר
 
   const worst = Math.max(...rows.map(r => r.rate));
