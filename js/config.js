@@ -85,7 +85,7 @@ export const compass = mv => dirName(heading(mv) + 180);
 
 // מזהה האייקון (symbol ב־index.html) לפי קוד ויום/לילה
 // mm (רשות): עוצמת גשם במ"מ/שעה. אם יורד גשם והקוד לא מראה זאת, האייקון מראה גשם
-export function icon(code, isDay, mm = 0){
-  const k = kindWithRain(code, mm);
+export const icon = (code, isDay, mm = 0) => iconOf(kindWithRain(code, mm), isDay);
+export function iconOf(k, isDay){
   return '#i-' + (k === 'clear' || k === 'partly' ? `${k}-${isDay ? 'd' : 'n'}` : k);
 }

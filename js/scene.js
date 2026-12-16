@@ -1,6 +1,5 @@
 // הסצנה בראש העמוד: השמיים, האפקטים והתאורה סביב תמונת הבית משתנים לפי מזג האוויר
-import {kindWithRain} from './config.js?v=202612082227';
-import {$} from './dom.js?v=202612082227';
+import {$} from './dom.js?v=202612160659';
 
 // [יום, לילה] × שלושה צבעי שמיים מלמעלה למטה
 const SKY = {
@@ -31,9 +30,8 @@ export function initScene(){
   $('flakes').innerHTML = scatter(50, (x, y) => `<circle cx="${x}" cy="${y}" r="2.2"/><circle cx="${x}" cy="${y + 500}" r="2.2"/>`);
 }
 
-export function scene(code, isDay, nowRate){
-  const k = kindWithRain(code, nowRate);   // אם המכ"ם רואה גשם עכשיו, הוא גובר על המודל
-
+// k: סוג מזג האוויר עכשיו (skyNow)
+export function scene(k, isDay){
   const sky = SKY[k][isDay ? 0 : 1];
   ['sk1', 'sk2', 'sk3'].forEach((id, i) => $(id).setAttribute('stop-color', sky[i]));
   document.querySelector('meta[name=theme-color]').content = sky[0];

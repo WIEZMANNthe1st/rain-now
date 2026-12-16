@@ -8,10 +8,11 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612082227';
+import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612160659';
 
 // ---- ספים ----
 export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
+export const MODEL_HINT = 0.2;  // המכ"ם יבש והמודל מכאן ועד MODEL_WET: "ייתכן גשם קל" ומטריה. מתחת: "ייתכן טפטוף"
 const MODEL_CAP = 1.4;          // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
 const LIKELY_FRAC = 0.4;        // בשורות קדימה: פחות מ־40% מהאזור רטוב = "ייתכן", לא ודאי
 const DRY_RUN = 3;              // "נפסק" = לפחות 3 דקות יבשות ברצף
@@ -26,6 +27,10 @@ const EDGE_RADAR_MIN = 5;       // ...ובמרחק של לפחות 5 דקות: �
 
 const rank = rate => LEVELS.indexOf(level(rate));   // מיקום בסולם: 0 = אין גשם
 const isWet = rate => rate >= WET;
+
+// המכ"ם יבש והמודל מראה משהו חלש מכדי להאמין לו: רמז בלבד. null | 'drizzle' | 'rain'
+const hintOf = mm => !isWet(mm ?? 0) ? null : mm >= MODEL_HINT ? 'rain' : 'drizzle';
+const HINT_TEXT = {drizzle: 'ייתכן טפטוף', rain: 'ייתכן גשם קל'};
 
 export const inMinutes = m => m <= 1 ? 'בעוד כדקה' : `בעוד כ־${m} דקות`;
 
@@ -49,7 +54,9 @@ function buildRows(R, model){
     const notes = [];
     if (radar) notes.push(isWet(rr) ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: לא רואה גשם');
     if (mm != null) notes.push(`מודל: ${isWet(mm) ? mm.toFixed(1) + ' מ"מ/שעה' : 'יבש'}`);
-    return makeRow(L, rate, {fromModel, likely, notes});
+    const row = makeRow(L, rate, {fromModel, likely, notes});
+    const hint = isWet(rate) ? null : hintOf(mm);
+    return hint ? {...row, hint, label: HINT_TEXT[hint]} : row;
   });
 }
 
@@ -144,10 +151,11 @@ function source(R){
   return R.speed > MOVING_KMH ? `הגשם בסביבה נע מכיוון ${compass(R.mv)} בכ־${Math.round(R.speed)} קמ"ש` : 'לפי המכ"ם ותחזית המודל';
 }
 
-function verdictText(now, start, edge){
+function verdictText(now, start, edge, hint){
   if (edge?.by === 'radar') return `ייתכן שיורד עכשיו ${now.level[1]}`;
   if (isWet(now.rate)) return `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
   if (start) return `${start.name} ${start.exact ? 'מתחיל ' : ''}${inMinutes(start.min)}`;
+  if (hint) return `${HINT_TEXT[hint]} בחצי השעה הקרובה`;
   return 'לא צפוי גשם בחצי השעה הקרובה';
 }
 
@@ -156,10 +164,11 @@ const EDGE_WHY = {
   radar: 'טפטוף חלש מגיע לפעמים לפני מה שהמכ"ם רואה.'
 };
 
-function subText(R, now, edge, tr){
+function subText(R, now, edge, tr, hintOnly){
   const c = edge?.coming;
   const base = edge ? `לפי המכ"ם, ${c.name === 'טפטוף' ? 'הגשם' : c.name} יגיע ${inMinutes(c.min)}. ${EDGE_WHY[edge.by]}`
     : now.fromModel ? 'המכ"ם לא רואה גשם מעליך, אבל המודל כן. גשם חלש מעננים נמוכים חומק לפעמים מהמכ"ם.'
+    : hintOnly ? `המכ"ם לא רואה גשם מעליך, והמודל מראה מעט מאוד.${R.speed > MOVING_KMH ? ` ${source(R)}.` : ''}`
     : source(R);
   return tr ? `${TREND_TEXT[tr.kind](tr)} ${base}` : base;
 }
@@ -180,13 +189,19 @@ export function decide(R, model){
   alignGrowth(rows, tr, timeline);
   const start = startOf(rows, edge ? null : t.start, t.startRate);   // כשמטפטף בקצה, הגשם שבדרך כבר בשורת ההסבר
 
+  // הרמז החזק ביותר בחצי השעה, רק כשאף שורה לא רטובה
+  const hints = rows.map(r => r.hint);
+  const hint = wetNow || start ? null : hints.includes('rain') ? 'rain' : hints.includes('drizzle') ? 'drizzle' : null;
+
   const worst = Math.max(...rows.map(r => r.rate));
   return {
     rows, radar,
-    verdict: verdictText(now, wetNow ? null : start, edge),
-    sub: subText(R, now, edge, tr),
+    verdict: verdictText(now, wetNow ? null : start, edge, hint),
+    sub: subText(R, now, edge, tr, !!hint),
     accent: isWet(worst) ? level(worst)[2] : null,
     nowRate: now.rate,
+    now,    // השורה של "עכשיו": ממנה הכותרת, הסצנה והאייקון (ראו sky.js)
+    hint,
     first: start ? start.min : null,
     firstLv: start ? start.name : null
   };

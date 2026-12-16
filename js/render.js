@@ -1,20 +1,21 @@
 // ציור החלקים בעמוד: מצב נוכחי, כרטיס הגשם, שעתי ויומי
-import {LEVELS, wmo, icon} from './config.js?v=202612082227';
-import {$, esc, hhmm} from './dom.js?v=202612082227';
-import {currentHourIndex} from './api.js?v=202612082227';
-import {decide} from './nowcast.js?v=202612082227';
-import {drawRadar} from './radar-map.js?v=202612082227';
+import {LEVELS, wmo, icon, iconOf} from './config.js?v=202612160659';
+import {$, esc, hhmm} from './dom.js?v=202612160659';
+import {currentHourIndex} from './api.js?v=202612160659';
+import {decide} from './nowcast.js?v=202612160659';
+import {drawRadar} from './radar-map.js?v=202612160659';
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
 
 export function renderLegend(){
   $('legend').innerHTML = LEVELS.slice(1).map(([, name, color]) => `<span><i style="background:${color}"></i>${name}</span>`).join('');
 }
 
-export function renderNow(place, W){
+// sky: תוצאת skyNow
+export function renderNow(place, W, sky){
   const c = W.current, d = W.daily;
   $('place').innerHTML = `${esc(place.name)} <span>${esc(place.extra || '')}</span>`;
   $('temp').innerHTML = `${Math.round(c.temperature_2m)}<sup>°</sup>`;
-  $('cond').textContent = wmo(c.weather_code)[1];
+  $('cond').textContent = sky.text;
   $('chips').innerHTML = [
     ['מרגיש כמו', Math.round(c.apparent_temperature) + '°'],
     ['היום', `${Math.round(d.temperature_2m_min[0])}°–${Math.round(d.temperature_2m_max[0])}°`],
@@ -54,15 +55,15 @@ function tempCurve(temps){
     <path d="${area}" fill="url(#tg)"/><path class="ln" d="${d}"/>${dots}</svg>`;
 }
 
-// nowRate: עוצמת הגשם עכשיו לפי המכ"ם/המודל, לכרטיס "עכשיו"
-export function renderHours(W, nowRate = 0){
+// sky: תוצאת skyNow, לכרטיס "עכשיו"
+export function renderHours(W, sky){
   const h = W.hourly, i0 = currentHourIndex(h), end = Math.min(i0 + 25, h.t.length);
   const cards = [], temps = [];
   for (let i = i0; i < end; i++){
     const p = h.precipitation_probability[i] ?? 0, mm = h.precipitation[i] || 0, cur = i === i0;
     temps.push(h.temperature_2m[i]);
-    // בכרטיס "עכשיו": מזג האוויר הנוכחי ועוצמת הגשם שנמדדה, לא תחזית השעה
-    const ic = cur ? icon(W.current.weather_code, W.current.is_day, Math.max(nowRate, mm)) : icon(h.weather_code[i], h.is_day[i], mm);
+    // בכרטיס "עכשיו": אותו מצב כמו בכותרת, לא תחזית השעה
+    const ic = cur ? iconOf(sky.kind, W.current.is_day) : icon(h.weather_code[i], h.is_day[i], mm);
     cards.push(`<div class="h${i === i0 ? ' cur' : ''}"><div class="hr num">${i === i0 ? 'עכשיו' : hhmm(h.time[i])}</div>
       <svg viewBox="0 0 48 48"><use href="${ic}"/></svg>
       <div class="pbar"><i style="height:${p}%"></i></div>
