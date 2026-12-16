@@ -1,5 +1,5 @@
 // הכותרת של כרטיס הגשם באתר, מחולקת לשורות הווידג'ט: {title: עוצמה, when: מתי, short: מתי בקצרה}
-import {LEVELS, WET, rank} from '../js/config.js';
+import {WET} from '../js/config.js';
 import {inMinutes} from '../js/nowcast.js';
 
 const HALF_HOUR = {when: 'בחצי השעה הקרובה', short: 'בחצי שעה'};
@@ -16,13 +16,11 @@ export function headline(rs, sky){
   return {title: sky.kind === 'snow' ? 'שלג' : 'אין גשם', ...HALF_HOUR};
 }
 
-// השיא בחצי השעה, רק כשהוא חזק ממה שבכותרת: {text: "חזק בעוד 20 דק'", now: הכותרת היא מה שבטוח יורד עכשיו}, או null
-export function peak(rs){
-  const wet = rs.now.rate >= WET, titled = wet ? rs.now.level[1] : rs.start?.name;
-  if (!titled) return null;
-  const top = rs.rows.slice(1).reduce((a, b) => rank(b.rate) > rank(a.rate) ? b : a);
-  if (rank(top.rate) <= LEVELS.findIndex(l => l[1] === titled)) return null;
-  return {text: `${top.likely ? '' : 'ייתכן '}${top.level[1].replace('גשם ', '')} בעוד ${top.L}\u00a0דק'`, now: wet && rs.now.likely && !rs.now.fromModel};
+// "צפוי להתגבר" של האתר, בקצרה: {text: "חזק בעוד 20 דק'", now: הכותרת היא מה שבטוח יורד עכשיו}, או null
+export function growth({trend, now}){
+  if (trend?.kind !== 'grow') return null;
+  const time = trend.min <= 1 ? 'בעוד דקה' : `בעוד ${trend.min}\u00a0דק'`;
+  return {text: `${trend.name.replace('גשם ', '')} ${time}`, now: !now.fromModel};
 }
 
 // אין נתונים לחצי השעה הקרובה. age: הזמן מאז העדכון האחרון, במילישניות

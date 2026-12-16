@@ -1,7 +1,7 @@
 // מה ויצמן אומר. מודול טהור, בלי DOM: משותף לבועה באתר ולווידג'ט
-import {WET} from './config.js?v=202612162104';
-import {inMinutes} from './nowcast.js?v=202612162104';
-import {hhmm} from './dom.js?v=202612162104';
+import {WET} from './config.js?v=202612162252';
+import {inMinutes} from './nowcast.js?v=202612162252';
+import {hhmm} from './dom.js?v=202612162252';
 
 // השעה הראשונה בטווח 1–6 שעות מעכשיו עם סיכוי גשם של 60% ומעלה
 export function rainLater(W, now = Date.now()){
@@ -18,7 +18,7 @@ export function rainLater(W, now = Date.now()){
 // rs: תוצאת decide, kind: סוג השמיים (skyNow), temp: null כשאין תחזית מודל, later: תוצאת rainLater
 export function message({rs, kind, isDay, temp, later}){
   const wetNow = rs.nowRate >= WET && rs.now.likely;
-  if (wetNow && rs.nowRate >= 20) return 'בחוץ שוטף. אני נשאר על הספה, ואתם לא יוצאים בלי מטריה.';
+  if (wetNow && rs.nowRate >= 20) return `בחוץ ${rs.now.level[1]}. אני נשאר על הספה, ואתם לא יוצאים בלי מטריה.`;
   if (wetNow) return 'יורד עכשיו. מטריה, מעיל, ומגבת בשבילי כשחוזרים.';
   // "ייתכן שיורד": אותו זמן כמו בשורת ההסבר של הכרטיס, ולא זמן השורה הרטובה הבאה
   if (rs.nowRate >= WET) return rs.coming ? `הגשם מגיע ${inMinutes(rs.coming.min)}, ואולי כבר מטפטף. קחו מטריה!` : 'אולי כבר מטפטף. קחו מטריה!';

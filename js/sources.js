@@ -1,8 +1,9 @@
 // טעינת שני מקורות הנתונים, המכ"ם ותחזית המודל. משותף לאתר ולווידג'ט: ההבדל היחיד ביניהם הוא איך קוראים את הפיקסלים של אריח
-import {TILE as N} from './config.js?v=202612162104';
-import {getJSON, fetchWeather} from './api.js?v=202612162104';
-import {tiles, toGrid, movement} from './radar.js?v=202612162104';
+import {TILE as N} from './config.js?v=202612162252';
+import {getJSON, fetchWeather, within} from './api.js?v=202612162252';
+import {tiles, toGrid, movement} from './radar.js?v=202612162252';
 
+const SOURCE_MS = 12_000;   // ההמתנה לכל מקור באתר
 const CENTER = (N / 2 * N + N / 2) * 4;   // הפיקסל של הנקודה עצמה, באמצע האריח
 
 // readTile(url) ← {data: בתים RGBA של האריח}. מחזיר {covered: false} כשאין כיסוי מכ"ם לנקודה,
@@ -17,6 +18,6 @@ async function loadRadar(lat, lon, readTile, options){
 
 // {radar, W}: מה שלא הצליח להיטען הוא null. options: אפשרויות ה־fetch לרשימת תמונות המכ"ם
 export async function loadSources({lat, lon}, readTile, options){
-  const [radar, W] = (await Promise.allSettled([loadRadar(lat, lon, readTile, options), fetchWeather(lat, lon)])).map(r => r.status === 'fulfilled' ? r.value : null);
+  const [radar, W] = (await Promise.allSettled([loadRadar(lat, lon, readTile, options), fetchWeather(lat, lon)].map(p => within(SOURCE_MS, p)))).map(r => r.status === 'fulfilled' ? r.value : null);
   return {radar, W};
 }

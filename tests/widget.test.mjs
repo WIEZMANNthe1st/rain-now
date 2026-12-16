@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {deflateSync} from 'node:zlib';
 import {decode, bytes} from '../widget/png.js';
 import {load, view} from '../widget/core.js';
-import {peak} from '../widget/headline.js';
+import {growth} from '../widget/headline.js';
 import {project, movement, toGrid, tiles} from '../js/radar.js';
 import {fetchWeather} from '../js/api.js';
 import {leadsAt} from '../js/model.js';
@@ -67,6 +67,15 @@ test('אותה תחזית בווידג\'ט ובאתר, גם ברגעים הבא�
   }
 });
 
+test('המארח של הווידג\'ט: הטעינה לא נשענת על clearTimeout', async () => {
+  const {fetch: real, clearTimeout: clear} = globalThis;
+  try {
+    delete globalThis.clearTimeout;
+    globalThis.fetch = async url => url.includes('open-meteo') ? Response.json({utc_offset_seconds: 0, current: {}, hourly: Object.fromEntries(['time', 'temperature_2m', 'precipitation_probability', 'precipitation', 'weather_code', 'is_day'].map(k => [k, k === 'time' ? ['2026-12-16T12:00'] : [0]])), minutely_15: {time: [], precipitation: []}}) : Promise.reject(new Error('x'));
+    assert.ok((await load({lat: 32, lon: 35}, Date.now())).w);
+  } finally { Object.assign(globalThis, {fetch: real, clearTimeout: clear}); }
+});
+
 test('הטלפון לא עדכן שעות: "לא מעודכן", לא "אין גשם"', () => {
   const at = Date.now(), n = 12, hours = 27, d = {at, lat: 31.9, lon: 34.8, R: null, w: {code: 61, day: 1, temp: 12, quarter: {t: Array.from({length: n}, (_, i) => at + i * 900e3), mm: Array(n).fill(1)},
     hourly: {t: Array.from({length: hours}, (_, i) => at + i * 3600e3), time: Array(hours).fill('2026-12-16T12:00'), temperature_2m: Array(hours).fill(12), precipitation_probability: Array(hours).fill(90), precipitation: Array(hours).fill(1), weather_code: Array(hours).fill(61), is_day: Array(hours).fill(1)}}};
@@ -82,12 +91,17 @@ test('תמונת מכ"ם ישנה לא מוצגת כ"עכשיו"', () => {
   assert.throws(() => tiles({host: 'h', radar: {past: []}}, 32, 35, now));
 });
 
-test('שיא בחצי השעה: רק כשהוא חזק מהכותרת, ולפי השורות', () => {
-  const R = (now, ...out) => ({covered: true, now, nowFrac: 1, speed: 12, mv: {dx: 6, dy: 0}, timeline: Array.from({length: 31}, (_, m) => [now, ...out][Math.round(m / 10)]), out: out.map((rate, i) => ({L: 10 * (i + 1), rate, frac: rate ? 1 : 0}))});
-  const at = (...r) => peak(decide(R(...r), [null, null, null]));
-  assert.deepEqual(at(1, 4, 12, 4), {text: "חזק בעוד 20\u00a0דק'", now: true});
-  assert.equal(at(4, 4, 1, 0), null);
-  assert.equal(at(0, 0, 0, 0), null);
-  assert.equal(at(1, 1, 1, 30).text, "חזק מאוד בעוד 30\u00a0דק'");
-  assert.equal(at(0, 1, 12, 12).now, false);
+test('הכיתוב בווידג\'ט הוא "צפוי להתגבר" של האתר: אותו זמן ואותה עוצמה', () => {
+  let seed = 7, grows = 0; const r = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const rate = () => { const x = r(); return x < .3 ? 0 : x < .6 ? r() : x < .9 ? r() * 12 : r() * 60; };
+  for (let i = 0; i < 5000; i++){
+    let cur = rate(); const timeline = Array.from({length: 31}, () => r() < .1 ? cur = rate() : cur);
+    const rs = decide({covered: true, now: timeline[0], nowFrac: 1, speed: 30, mv: {dx: 6, dy: 0}, timeline, out: [10, 20, 30].map(L => ({L, rate: timeline[L], frac: r()}))}, [0, r(), 0]);
+    const site = rs.sub.match(/צפוי להתגבר ל(.+?) בעוד (?:כ־(\d+) דקות|כדקה)/), g = growth(rs);
+    assert.equal(!!g, !!site);
+    if (!site) continue;
+    grows++;
+    assert.equal(g.text, `${site[1].replace('גשם ', '')} בעוד ${site[2] ? site[2] + "\u00a0דק'" : 'דקה'}`);
+  }
+  assert.ok(grows > 100);
 });

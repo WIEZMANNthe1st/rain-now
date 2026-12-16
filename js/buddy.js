@@ -1,6 +1,6 @@
 // ויצמן בעמוד: המדבקה ובועת הדיבור (הטקסט עצמו: says.js)
-import {message, rainLater} from './says.js?v=202612162104';
-import {$} from './dom.js?v=202612162104';
+import {message, rainLater} from './says.js?v=202612162252';
+import {$} from './dom.js?v=202612162252';
 
 const STICKER = {
   rain: 'assets/weitzman-rain.webp',

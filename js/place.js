@@ -1,5 +1,5 @@
 // המקום שמוצג: זכירת המקום האחרון בדפדפן, וקישור ליישוב מסוים
-import {STORAGE_KEY} from './config.js?v=202612162104';
+import {STORAGE_KEY} from './config.js?v=202612162252';
 
 const inRange = (v, max) => Number.isFinite(v) && Math.abs(v) <= max;
 const isPlace = p => !!p?.name && inRange(p.lat, 90) && inRange(p.lon, 180);
@@ -16,6 +16,11 @@ export function lastPlace(){
 export function savePlace(place){
   if (place.link) return;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(place)); } catch(e){}
+}
+
+// אחרי שבוחרים מקום אחר, הקישור יורד מהכתובת: רענון הדף לא יחזיר ליישוב הקודם
+export function leaveLink(place){
+  if (!place.link && location.search) history.replaceState(null, '', location.pathname);
 }
 
 // קישור ליישוב מסוים (?name=רחובות&lat=…&lon=…): כך הווידג'ט פותח את האתר על אותה נקודה שהוא מציג.

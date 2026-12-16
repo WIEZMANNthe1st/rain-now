@@ -1,19 +1,19 @@
 // נקודת הכניסה: מחברת בין בחירת המקום, משיכת הנתונים והציור
-import {REFRESH_MS} from './config.js?v=202612162104';
-import {$, esc, clockNow} from './dom.js?v=202612162104';
-import {geocode} from './api.js?v=202612162104';
-import {loadSources} from './sources.js?v=202612162104';
-import {readTile} from './tile-image.js?v=202612162104';
-import {project} from './radar.js?v=202612162104';
-import {leadsAt} from './model.js?v=202612162104';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612162104';
-import {skyNow, withoutModel} from './sky.js?v=202612162104';
-import {initScene, scene} from './scene.js?v=202612162104';
-import {buddy} from './buddy.js?v=202612162104';
-import {setStatus, setUpdated} from './status.js?v=202612162104';
-import {locate, stopLocating, canLocate} from './locate.js?v=202612162104';
-import {lastPlace, savePlace, linkedPlace, samePlace} from './place.js?v=202612162104';
-import {checkUpdate} from './update.js?v=202612162104';
+import {REFRESH_MS} from './config.js?v=202612162252';
+import {$, esc, clockNow} from './dom.js?v=202612162252';
+import {geocode} from './api.js?v=202612162252';
+import {loadSources} from './sources.js?v=202612162252';
+import {readTile} from './tile-image.js?v=202612162252';
+import {project} from './radar.js?v=202612162252';
+import {leadsAt} from './model.js?v=202612162252';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612162252';
+import {skyNow, withoutModel} from './sky.js?v=202612162252';
+import {initScene, scene} from './scene.js?v=202612162252';
+import {buddy} from './buddy.js?v=202612162252';
+import {setStatus, setUpdated} from './status.js?v=202612162252';
+import {locate, stopLocating, canLocate} from './locate.js?v=202612162252';
+import {lastPlace, savePlace, linkedPlace, leaveLink, samePlace} from './place.js?v=202612162252';
+import {checkUpdate} from './update.js?v=202612162252';
 
 const WEATHER_PARTS = ['nowCard', 'hTitle', 'hours', 'dTitle', 'days'];   // מוצגים רק כשיש תחזית מודל
 const RETURN_MS = 60_000;     // חזרה ללשונית: מרעננים רק אם עברה דקה
@@ -25,6 +25,7 @@ let runs = 0, searches = 0;   // מונים: תשובה שהגיעה אחרי ב
 async function run(place){
   const mine = ++runs;
   current = place; clearTimeout(timer);
+  leaveLink(place);
   $('choices').innerHTML = '';
   setStatus(`בודק את ${place.name}…`, {busy: true});
 

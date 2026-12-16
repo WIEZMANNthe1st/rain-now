@@ -5,7 +5,7 @@
 //   רטוב            – שם העוצמה ואנימציית גשם
 //   רק "ייתכן"      – "מעונן, ייתכן..." בלי אנימציית גשם
 //   יבש             – הקוד של המודל; אם הוא קוד של גשם, "מעונן"
-import {wmo, WET, WET_KINDS, kindWithRain} from './config.js?v=202612162104';
+import {wmo, WET, WET_KINDS, kindWithRain} from './config.js?v=202612162252';
 
 // האם השמש מעל האופק (קירוב טוב לכמה דקות)
 export function isDaylight(lat, lon, now){

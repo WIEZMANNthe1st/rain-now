@@ -60,7 +60,7 @@ test('אנימציית גשם אם ורק אם הכרטיס אומר שיורד,
         const {rs, sky, says} = all(code, now == null ? null : radar(now), [mm, mm, mm]);
         const wet = rs.nowRate >= WET, at = `${code}/${now}/${mm}`;
         assert.equal(RAINY.includes(sky.kind), wet, at);
-        assert.equal(/יורד עכשיו|שוטף/.test(says), wet, at);
+        assert.equal(/יורד עכשיו|^בחוץ גשם/.test(says), wet, at);
         if (rs.verdict.startsWith('לא צפוי')) assert.doesNotMatch(sky.text + says, /ייתכן|מטריה|טיפות/, at);
       }
 });

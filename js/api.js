@@ -1,5 +1,15 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {fromHourStart} from './model.js?v=202612162104';
+import {fromHourStart} from './model.js?v=202612162252';
+
+// שירות שלא עונה ולא מחזיר שגיאה נחשב לתקלה אחרי ms, כדי שלא נחכה לו בלי סוף.
+// במארח של הווידג'ט אין clearTimeout, ושם יש ממילא הגבלה של 15 שניות לכל בקשה
+export function within(ms, promise){
+  if (typeof clearTimeout === 'undefined') return promise;
+  let timer;
+  const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error('timeout')), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+const LOOKUP_MS = 8000;   // חיפוש יישוב ושם מקום
 
 export async function getJSON(url, opts){
   const r = await fetch(url, opts);
@@ -23,16 +33,16 @@ async function searchOpenStreetMap(q){
 // רשימת יישובים, ריקה כשאין כזה. השירות השני הוא גיבוי. זורק שגיאה רק כששניהם לא ענו
 export async function geocode(name){
   const q = encodeURIComponent(name);
-  const found = await searchOpenMeteo(q).catch(() => null);
+  const found = await within(LOOKUP_MS, searchOpenMeteo(q)).catch(() => null);
   if (found?.length) return found;
-  return searchOpenStreetMap(q).catch(e => { if (found) return found; throw e; });
+  return within(LOOKUP_MS, searchOpenStreetMap(q)).catch(e => { if (found) return found; throw e; });
 }
 
 export const HERE = 'המיקום שלך';
 
 export async function placeName(lat, lon){
   try {
-    const j = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=he`);
+    const j = await within(LOOKUP_MS, getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=he`));
     return {name: j.locality || j.city || HERE, extra: j.principalSubdivision || ''};
   } catch(e){ return {name: HERE, extra: ''}; }
 }
