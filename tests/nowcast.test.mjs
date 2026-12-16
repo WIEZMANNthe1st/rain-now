@@ -14,7 +14,7 @@ const dryModel = [0, 0, 0];
 test('יבש לגמרי', () => {
   const v = decide(radar(), dryModel);
   assert.equal(v.verdict, 'לא צפוי גשם בחצי השעה הקרובה');
-  assert.equal(v.first, null);
+  assert.equal(v.start, null);
   assert.equal(v.accent, null);
 });
 
@@ -22,7 +22,7 @@ test('גשם שמגיע בעוד 3 דקות מוצג לפי ציר הדקות, �
   const timeline = Array.from({length: 31}, (_, m) => m >= 3 ? 1 : 0);
   const v = decide(radar({timeline, out: [1, 1, 1]}), dryModel);
   assert.equal(v.verdict, 'גשם קל מתחיל בעוד כ־3 דקות');
-  assert.equal(v.first, 3);
+  assert.equal(v.start.min, 3);
 });
 
 test('גשם שנפסק: "צפוי להיפסק" כשגם המודל יבש', () => {

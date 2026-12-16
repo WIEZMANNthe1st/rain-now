@@ -5,6 +5,6 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "bump": "python3 tools/bump-version.py",
-    "widget": "npx -y esbuild@0.28.2 widget/core.js --bundle --minify --charset=utf8 --format=iife --global-name=Core --target=es2022 --outfile=widget/dist/core.js && cat widget/dist/core.js widget/ui.js > widget/dist/widget.js"
+    "widget": "node tools/build-widget.mjs"
   }
 }

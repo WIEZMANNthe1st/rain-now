@@ -8,7 +8,7 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612162020';
+import {LEADS, WET, MOVING_KMH, level, rank, compass} from './config.js?v=202612162032';
 
 // ---- ספים ----
 export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
@@ -25,7 +25,6 @@ const EDGE_RATE_MAX = 0.4;      // ...אז מניחים טפטוף (לכל הי�
 const EDGE_KM = 6;              // הגשם במכ"ם במרחק של עד 6 ק"מ ומתקרב...
 const EDGE_RADAR_MIN = 5;       // ...ובמרחק של לפחות 5 דקות: קרוב יותר, עדיף "מתחיל בעוד כ־X דקות" המדויק
 
-const rank = rate => LEVELS.indexOf(level(rate));   // מיקום בסולם: 0 = אין גשם
 const isWet = rate => rate >= WET;
 
 // המכ"ם יבש והמודל מראה משהו חלש מכדי להאמין לו: רמז בלבד. null | 'drizzle' | 'rain'
@@ -139,9 +138,9 @@ const TREND_TEXT = {
 
 // ---- 5. התחלה: לפי ציר הדקות אם יש, אחרת לפי השורות ----
 function startOf(rows, startMin, startRate){
-  if (startMin != null) return {min: startMin, name: level(startRate)[1], exact: true};
+  if (startMin != null) return {min: startMin, name: level(startRate)[1], maybe: false, exact: true};
   const row = rows.slice(1).find(r => isWet(r.rate));
-  return row ? {min: row.L, name: row.label, exact: false} : null;
+  return row ? {min: row.L, name: row.level[1], maybe: !row.likely, exact: false} : null;
 }
 
 // ---- 6. טקסטים ----
@@ -154,7 +153,7 @@ function source(R){
 function verdictText(now, start, edge, hint){
   if (edge?.by === 'radar') return `ייתכן שיורד עכשיו ${now.level[1]}`;
   if (isWet(now.rate)) return `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
-  if (start) return `${start.name} ${start.exact ? 'מתחיל ' : ''}${inMinutes(start.min)}`;
+  if (start) return `${start.maybe ? 'ייתכן ' : ''}${start.name} ${start.exact ? 'מתחיל ' : ''}${inMinutes(start.min)}`;
   if (hint) return `${HINT_TEXT[hint]} בחצי השעה הקרובה`;
   return 'לא צפוי גשם בחצי השעה הקרובה';
 }
@@ -203,7 +202,7 @@ export function decide(R, model){
     now,    // השורה של "עכשיו": ממנה הכותרת, הסצנה והאייקון (ראו sky.js)
     hint,
     coming: edge ? edge.coming : null,   // מטפטף לפני אזור גשם: מתי הגשם עצמו מגיע
-    first: start ? start.min : null,
-    firstLv: start ? start.name : null
+    start,  // מתי ומה מתחיל: {min, name, maybe}, או null
+    dry: !wetNow && !start && !hint   // אין שום סימן לגשם בחצי השעה
   };
 }

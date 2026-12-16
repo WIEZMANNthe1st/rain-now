@@ -1,24 +1,9 @@
-// תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612162020';
+// תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות.
+// חישוב בלבד, בלי רשת ובלי DOM: משותף לאתר (radar-source.js) ולווידג'ט (widget/core.js), ולכן שניהם מגיעים לאותה תחזית
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612162032';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
-
-function loadImg(url){
-  return new Promise((ok, bad) => {
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => ok(im);
-    im.onerror = () => bad(new Error('img'));
-    im.src = url;
-  });
-}
-
-function pixels(im, w = N, h = N, x = 0, y = 0){
-  const c = document.createElement('canvas'); c.width = c.height = N;
-  const ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0, N, N);
-  return ctx.getImageData(x, y, w, h).data;
-}
 
 // תמונת מכ"ם ← רשת ערכי dBZ (0 = אין גשם)
 // d: בתים RGBA של אריח N×N
@@ -73,7 +58,7 @@ function sample(g, px, py, rad){
   return {rate: rates[Math.floor(rates.length * 0.8)], frac: wet / rates.length};
 }
 
-export const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2.dy) / 2} : (m1 || m2 || {dx: 0, dy: 0});
+const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2.dy) / 2} : (m1 || m2 || {dx: 0, dy: 0});
 
 // כתובות האריחים לנקודה: כיסוי, ושלוש תמונות המכ"ם האחרונות
 export function tiles(maps, lat, lon){
@@ -85,15 +70,14 @@ export function tiles(maps, lat, lon){
   };
 }
 
-// החישוב עצמו, בלי רשת ובלי DOM: משותף לאתר ולווידג'ט, ולכן שניהם מגיעים לאותה תחזית.
-// grids: רשתות dBZ מהישנה לחדשה, time: זמן האחרונה (שניות), now: הרגע שעבורו מחשבים (מילישניות)
-export function project({grids, time, lat, now}){
-  const n = grids.length;
-  const mv = average(n >= 2 ? motion(grids[n-2], grids[n-1]) : null, n >= 3 ? motion(grids[n-3], grids[n-2]) : null);
-  return projectWith({last: grids[n-1], mv, time, lat, now});
+// תנועת הגשם: ממוצע שני המעברים האחרונים. grids מהישנה לחדשה
+export function movement(grids){
+  const step = back => grids.length > back ? motion(grids.at(-back - 1), grids.at(-back)) : null;
+  return average(step(1), step(2));
 }
 
-export function projectWith({last, mv, time, lat, now}){
+// התחזית לרגע now (מילישניות). last: הרשת האחרונה, time: הזמן שלה (שניות), mv: תוצאת movement
+export function project({last, mv, time, lat, now}){
   const age = Math.max(0, (now / 1000 - time) / 60);   // גיל התמונה האחרונה בדקות
   const kmPx = 40075 * Math.cos(lat * Math.PI / 180) / (N * 2**ZOOM);
   const c = N / 2;
@@ -119,16 +103,4 @@ export function projectWith({last, mv, time, lat, now}){
     now: here.rate, nowFrac: here.frac,
     speed: Math.hypot(mv.dx, mv.dy) * kmPx * 6     // קמ"ש
   };
-}
-
-export async function radarForecast(lat, lon){
-  const maps = await (await fetch('https://api.rainviewer.com/public/weather-maps.json', {cache: 'no-store'})).json();
-  const t = tiles(maps, lat, lon);
-
-  // האם יש כיסוי מכ"ם לנקודה (פיקסל אטום באמצע אריח הכיסוי = אין כיסוי)
-  const cov = await loadImg(t.coverage).catch(() => null);
-  if (cov){ try { if (pixels(cov, 1, 1, N/2, N/2)[3] > 0) return {covered: false}; } catch(e){} }
-
-  const imgs = await Promise.all(t.frames.map(loadImg));
-  return {...project({grids: imgs.map(im => toGrid(pixels(im))), time: t.time, lat, now: Date.now()}), img: imgs.at(-1)};
 }

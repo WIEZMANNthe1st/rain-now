@@ -1,7 +1,7 @@
 // ויצמן: מדבקה ובועת דיבור שמשתנות לפי מזג האוויר
-import {WET} from './config.js?v=202612162020';
-import {inMinutes} from './nowcast.js?v=202612162020';
-import {$, hhmm} from './dom.js?v=202612162020';
+import {WET} from './config.js?v=202612162032';
+import {inMinutes} from './nowcast.js?v=202612162032';
+import {$, hhmm} from './dom.js?v=202612162032';
 
 const STICKER = {
   rain: 'assets/weitzman-rain.webp',
@@ -27,7 +27,7 @@ export function message({rs, kind, isDay, temp, later}){
   if (wetNow) return 'יורד עכשיו. מטריה, מעיל, ומגבת בשבילי כשחוזרים.';
   // "ייתכן שיורד": אותו זמן כמו בשורת ההסבר של הכרטיס, ולא זמן השורה הרטובה הבאה
   if (rs.nowRate >= WET) return rs.coming ? `הגשם מגיע ${inMinutes(rs.coming.min)}, ואולי כבר מטפטף. קחו מטריה!` : 'אולי כבר מטפטף. קחו מטריה!';
-  if (rs.first) return `${rs.firstLv} ${inMinutes(rs.first)}. אם יוצאים איתי, זה הזמן. סיבוב קצר!`;
+  if (rs.start) return `${rs.start.maybe ? 'ייתכן ' : ''}${rs.start.name} ${inMinutes(rs.start.min)}. אם יוצאים איתי, זה הזמן. סיבוב קצר!`;
   if (kind === 'snow') return 'המודל מדבר על שלג! מעיל לכם, סוודר לי.';
   if (rs.hint === 'rain') return 'המכ"ם רגוע, אבל המודל מדבר על גשם קל. בכל זאת, קחו מטריה.';
   if (rs.hint) return 'אולי כמה טיפות, לא יותר. אפשר לצאת לסיבוב!';
@@ -38,7 +38,7 @@ export function message({rs, kind, isDay, temp, later}){
 }
 
 function sticker({rs, kind, isDay}){
-  if (rs.nowRate >= WET || rs.first || rs.hint || kind === 'snow' || kind === 'cloudy' || kind === 'fog') return 'rain';
+  if (!rs.dry || kind === 'snow' || kind === 'cloudy' || kind === 'fog') return 'rain';
   return isDay ? 'sun' : 'night';
 }
 

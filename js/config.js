@@ -41,6 +41,7 @@ export const LEVELS = [
   [1e9, 'גשם שוטף', '#7f1d12']
 ];
 export const level = rate => LEVELS.find(l => rate < l[0]);
+export const rank = rate => LEVELS.indexOf(level(rate));   // מיקום בסולם: 0 = אין גשם
 export const WET = 0.1;  // מ"מ/שעה: מכאן זה נחשב גשם
 export const MOVING_KMH = 2;   // מתחת לזה אין לגשם תנועה ברורה
 

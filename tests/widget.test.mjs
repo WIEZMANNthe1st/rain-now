@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {deflateSync} from 'node:zlib';
 import {decode, bytes} from '../widget/png.js';
 import {load, view} from '../widget/core.js';
-import {project, toGrid} from '../js/radar.js';
+import {project, movement, toGrid} from '../js/radar.js';
 import {fetchWeather, leadsAt} from '../js/api.js';
 import {decide} from '../js/nowcast.js';
 import {skyNow} from '../js/sky.js';
@@ -56,8 +56,8 @@ test('אותה תחזית בווידג\'ט ובאתר, גם ברגעים הבא�
       assert.ok(JSON.stringify(d).length < 30_000);
       for (const step of [0, 1, 3, 6]){
         const at = now + step * 600e3, v = view(d, at);
-        const rs = decide(project({grids: px.map(toGrid), time: t0, lat: place.lat, now: at}), leadsAt(W.quarter, at));
-        for (const k of ['verdict', 'sub', 'first', 'firstLv', 'hint']) assert.equal(v.rs[k], rs[k], `${cx}/${mm}/${step}/${k}`);
+        const grids = px.map(toGrid), rs = decide(project({last: grids.at(-1), mv: movement(grids), time: t0, lat: place.lat, now: at}), leadsAt(W.quarter, at));
+        for (const k of ['verdict', 'sub', 'start', 'hint', 'dry']) assert.deepEqual(v.rs[k], rs[k], `${cx}/${mm}/${step}/${k}`);
         assert.deepEqual(v.rs.rows.map(r => r.label), rs.rows.map(r => r.label));
         assert.deepEqual(v.sky, skyNow(code, rs));
       }

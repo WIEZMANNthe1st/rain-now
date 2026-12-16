@@ -1,14 +1,15 @@
 // הליבה של הווידג'ט: אותם מודולים של האתר (מכ"ם, החלטה, ויצמן), כדי ששניהם יציגו אותה תחזית.
 // לבנייה: npm run widget
-import {tiles, toGrid, motion, average, projectWith} from '../js/radar.js';
+import {tiles, toGrid, movement, project} from '../js/radar.js';
 import {fetchWeather, leadsAt, currentHourIndex} from '../js/api.js';
 import {decide} from '../js/nowcast.js';
 import {skyNow} from '../js/sky.js';
 import {message, rainLater} from '../js/buddy.js';
-import {kindWithRain} from '../js/config.js';
+import {kindWithRain, rank} from '../js/config.js';
+import {headline} from './headline.js';
 import {bytes, decode} from './png.js';
 
-const STEP = 10 * 60_000, AHEAD = 7;   // התחזית מחושבת מראש ל־60 הדקות הבאות, בצעדים של 10
+const STEP = 10 * 60_000, AHEAD = 7, HOURS_SHOWN = 14;   // התחזית מחושבת מראש ל־60 הדקות הבאות, בצעדים של 10
 const round = v => Math.round(v * 1e4) / 1e4;
 const value = r => r.status === 'fulfilled' ? r.value : null;
 
@@ -23,33 +24,59 @@ async function radar(lat, lon, now){
   const t = tiles(await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(), lat, lon);
   const [cov, ...frames] = await Promise.all([tile(t.coverage).catch(() => null), ...t.frames.map(tile)]);
   if (cov && cov[(128 * 256 + 128) * 4 + 3] > 0) return [{covered: false}];
-  const g = frames.map(toGrid), mv = average(motion(g[1], g[2]), motion(g[0], g[1]));
+  const grids = frames.map(toGrid), last = grids.at(-1), mv = movement(grids);
   return Array.from({length: AHEAD}, (_, i) => {
-    const p = projectWith({last: g[2], mv, time: t.time, lat, now: now + i * STEP});
+    const p = project({last, mv, time: t.time, lat, now: now + i * STEP});
     return {covered: true, now: round(p.now), nowFrac: round(p.nowFrac), speed: round(p.speed), mv, timeline: p.timeline.map(round), out: p.out.map(o => ({L: o.L, rate: round(o.rate), frac: round(o.frac)}))};
   });
+}
+
+const HOURLY = ['t', 'time', 'temperature_2m', 'precipitation_probability', 'precipitation', 'weather_code', 'is_day'], HOURS_KEPT = 27;
+
+// רק מה שהווידג'ט צריך לזכור: המצב שלו מוגבל בגודל
+function trim(W){
+  const i = currentHourIndex(W.hourly);
+  return {
+    code: W.current.weather_code, day: W.current.is_day, temp: W.current.temperature_2m, quarter: W.quarter,
+    hourly: Object.fromEntries(HOURLY.map(k => [k, W.hourly[k].slice(i, i + HOURS_KEPT)]))
+  };
 }
 
 export async function load({lat, lon}, now){
   const [R, W] = (await Promise.allSettled([radar(lat, lon, now), fetchWeather(lat, lon)])).map(value);
   if (!R && !W) throw new Error('no data');
-  let w = null;
-  if (W){
-    const h = W.hourly, i = currentHourIndex(h), cut = a => a.slice(i, i + 27);
-    w = {zone: W.timezone, code: W.current.weather_code, day: W.current.is_day, temp: W.current.temperature_2m, quarter: W.quarter,
-      hourly: {t: cut(h.t), time: cut(h.time), temperature_2m: cut(h.temperature_2m), precipitation_probability: cut(h.precipitation_probability), precipitation: cut(h.precipitation), weather_code: cut(h.weather_code), is_day: cut(h.is_day)}};
-  }
-  return {at: now, R, w};
+  return {at: now, R, w: W && trim(W)};
+}
+
+// המכ"ם לרגע now: הצעד הקרוב ביותר. null אם הנתונים ישנים מדי
+function radarAt({at, R}, now){
+  if (!R || !R[0].covered) return R && R[0];
+  return R[Math.max(0, Math.round((now - at) / STEP))] ?? null;
+}
+
+// מזג האוויר לרגע now. כשעברה שעה מאז הטעינה: לפי התחזית של השעה שהתחילה
+function weatherAt(w, now){
+  if (!w) return {code: 3, day: 1, temp: null};
+  const h = w.hourly, i = h.t.findLastIndex(t => t <= now);
+  return i > 0 ? {code: h.weather_code[i], day: h.is_day[i], temp: h.temperature_2m[i]} : w;
+}
+
+function hoursAfter(w, now){
+  if (!w) return [];
+  const h = w.hourly;
+  return h.t.map((t, i) => ({at: t, temp: h.temperature_2m[i], p: h.precipitation_probability[i] ?? 0, day: !!h.is_day[i], kind: kindWithRain(h.weather_code[i], h.precipitation[i] || 0)}))
+    .filter(x => x.at > now).slice(0, HOURS_SHOWN);
 }
 
 // מה להציג ברגע now
 export function view(d, now){
-  const step = Math.max(0, Math.round((now - d.at) / STEP)), w = d.w, h = w?.hourly;
-  const R = d.R ? (d.R[0].covered ? d.R[step] ?? null : d.R[0]) : null;
-  const rs = decide(R, w ? leadsAt(w.quarter, now) : [null, null, null]);
-  const i = h ? Math.max(0, h.t.findLastIndex(t => t <= now)) : 0, old = i > 0;   // עברה שעה: הקוד והטמפרטורה של השעה שהתחילה
-  const code = !w ? 3 : old ? h.weather_code[i] : w.code, day = !w ? 1 : old ? h.is_day[i] : w.day, temp = !w ? null : old ? h.temperature_2m[i] : w.temp;
-  const sky = skyNow(code, rs);
-  return {rs, sky, day: !!day, temp, says: message({rs, kind: sky.kind, isDay: day, temp: temp ?? 20, later: rainLater(w, now)}),
-    hours: !h ? [] : h.t.map((t, k) => ({at: t, temp: h.temperature_2m[k], p: h.precipitation_probability[k] ?? 0, day: !!h.is_day[k], kind: kindWithRain(h.weather_code[k], h.precipitation[k] || 0)})).filter(x => x.at > now).slice(0, 14)};
+  const {w} = d, rs = decide(radarAt(d, now), w ? leadsAt(w.quarter, now) : [null, null, null]);
+  const {code, day, temp} = weatherAt(w, now), sky = skyNow(code, rs);
+  return {
+    rs, sky, day: !!day, temp,
+    headline: headline(rs, sky),
+    steps: rs.rows.map(r => ({L: r.L, name: r.level[1], rank: rank(r.rate)})),
+    says: message({rs, kind: sky.kind, isDay: day, temp: temp ?? 20, later: rainLater(w, now)}),
+    hours: hoursAfter(w, now)
+  };
 }
