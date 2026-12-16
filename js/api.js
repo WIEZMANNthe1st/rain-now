@@ -1,5 +1,5 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {LEADS} from './config.js?v=202612160659';
+import {LEADS} from './config.js?v=202612161913';
 
 const getJSON = async (url, opts) => (await fetch(url, opts)).json();
 
@@ -35,6 +35,13 @@ const FIELDS = {
   daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max'
 };
 
+// עוצמת הגשם לפי המודל (מ"מ/שעה) ברגע t, או null אם t מחוץ לטווח.
+// ב־Open-Meteo כל ערך הוא סכום 15 הדקות ש*לפני* השעה הרשומה בו, לכן לרגע t שייך הערך הראשון שזמנו אחרי t
+export function modelRate(times, mm, t){
+  const i = times.findIndex(x => x > t);
+  return i < 0 || times[i] - t > 15 * 60_000 ? null : (mm[i] || 0) * 4;  // מ"מ ל־15 דק' ← מ"מ לשעה
+}
+
 // מחזיר את תשובת Open-Meteo, ובנוסף:
 // leads – עוצמת גשם לפי המודל (מ"מ/שעה) לכל אחד מ־LEADS, hourly.t – זמני השעות במילישניות
 export async function fetchWeather(lat, lon){
@@ -45,11 +52,7 @@ export async function fetchWeather(lat, lon){
   if (!j.hourly) throw new Error('no data');
   const off = j.utc_offset_seconds * 1000, toMs = s => Date.parse(s + 'Z') - off;
   const mt = j.minutely_15.time.map(toMs), mp = j.minutely_15.precipitation;
-  j.leads = LEADS.map(L => {
-    const t = Date.now() + L * 60_000;
-    const i = mt.findIndex((x, k) => x <= t && (mt[k + 1] ?? Infinity) > t);
-    return i < 0 ? null : (mp[i] || 0) * 4;  // מ"מ ל־15 דק' ← מ"מ לשעה
-  });
+  j.leads = LEADS.map(L => modelRate(mt, mp, Date.now() + L * 60_000));
   j.hourly.t = j.hourly.time.map(toMs);
   return j;
 }

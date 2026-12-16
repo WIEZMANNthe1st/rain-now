@@ -5,7 +5,7 @@
 //   רטוב            – שם העוצמה ואנימציית גשם
 //   רק "ייתכן"      – "מעונן, ייתכן..." בלי אנימציית גשם
 //   יבש             – הקוד של המודל; אם הוא קוד של גשם, "מעונן"
-import {wmo, WET, WET_KINDS, kindWithRain} from './config.js?v=202612160659';
+import {wmo, WET, WET_KINDS, kindWithRain} from './config.js?v=202612161913';
 
 // code: קוד מזג האוויר של המודל, rs: תוצאת decide. מחזיר {kind, text}
 export function skyNow(code, rs){
