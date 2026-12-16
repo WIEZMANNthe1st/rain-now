@@ -1,5 +1,5 @@
 // קריאת הפיקסלים של אריח מכ"ם בדפדפן, דרך canvas. (בווידג'ט: widget/core.js)
-import {TILE as N} from './config.js?v=202612162252';
+import {TILE as N} from './config.js?v=202612162328';
 
 // {data: בתים RGBA, img: התמונה עצמה, לציור המפה}
 export async function readTile(url){

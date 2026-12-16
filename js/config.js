@@ -40,6 +40,7 @@ export const LEVELS = [
   [50, 'גשם חזק מאוד', '#c73b1d'],
   [1e9, 'גשם שוטף', '#7f1d12']
 ];
+export const LIGHT = 2, STRONG = 4, VERY_STRONG = 5;        // מיקומים בסולם, לשימוש rank
 export const level = rate => LEVELS.find(l => rate < l[0]);
 export const rank = rate => LEVELS.indexOf(level(rate));   // מיקום בסולם: 0 = אין גשם
 export const WET = 0.1;  // מ"מ/שעה: מכאן זה נחשב גשם
@@ -69,16 +70,16 @@ export function wmo(c){
 export const WET_KINDS = ['drizzle', 'rain', 'heavy', 'storm', 'snow'];
 
 // סוג מזג האוויר לפי הקוד, אבל אם נמדד גשם (mm, מ"מ/שעה) והקוד לא מראה גשם – סוג הגשם לפי העוצמה.
-// הספים תואמים ל־LEVELS: מגשם קל "rain", מגשם חזק "heavy"
+// מגשם קל "rain", מגשם חזק "heavy"
 export function kindWithRain(code, mm = 0){
   const k = wmo(code)[0];
   if (mm < WET || WET_KINDS.includes(k)) return k;
-  return mm >= 8 ? 'heavy' : mm >= 0.5 ? 'rain' : 'drizzle';
+  return rank(mm) >= STRONG ? 'heavy' : rank(mm) >= LIGHT ? 'rain' : 'drizzle';
 }
 
 // שם כיוון לפי מעלות (0 = צפון, 90 = מזרח)
 const DIRS = ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'];
-export const dirName = deg => DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+const dirName = deg => DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 
 // תנועת הגשם במסך (dx, dy; y גדל דרומה): לאן הוא הולך במעלות, ומאיפה הוא מגיע בשם
 export const heading = mv => (Math.atan2(mv.dx, -mv.dy) * 180 / Math.PI + 360) % 360;

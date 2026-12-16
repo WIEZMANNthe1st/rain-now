@@ -1,5 +1,5 @@
 // השורה שמתחת לחיפוש: מה קורה עכשיו, קישור וכפתור רענון
-import {$, esc, clockNow} from './dom.js?v=202612162252';
+import {$, esc, clockNow} from './dom.js?v=202612162328';
 
 // link: {href, text}. onRefresh: מציג כפתור רענון
 export function setStatus(text, {busy = false, link = null, onRefresh = null} = {}){

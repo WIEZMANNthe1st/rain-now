@@ -1,5 +1,5 @@
 // קריאת תחזית המודל (Open-Meteo): איזה ערך שייך לאיזה רגע. מודול טהור, בלי DOM ובלי רשת (ראו tests/model.test.mjs)
-import {LEADS} from './config.js?v=202612162252';
+import {LEADS} from './config.js?v=202612162328';
 
 // עוצמת הגשם לפי המודל (מ"מ/שעה) ברגע t, או null אם t מחוץ לטווח.
 // ב־Open-Meteo כל ערך הוא סכום 15 הדקות ש*לפני* השעה הרשומה בו, לכן לרגע t שייך הערך הראשון שזמנו אחרי t
@@ -21,3 +21,6 @@ export function currentHourIndex(hourly){
   const i = hourly.t.findIndex((t, k) => t <= now && (hourly.t[k + 1] ?? Infinity) > now);
   return i < 0 ? 0 : i;
 }
+
+// "HH:MM" מתוך זמן מקומי בפורמט ISO של Open-Meteo
+export const hhmm = iso => iso.slice(11, 16);

@@ -1,12 +1,11 @@
 // הכותרת של כרטיס הגשם באתר, מחולקת לשורות הווידג'ט: {title: עוצמה, when: מתי, short: מתי בקצרה}
-import {WET} from '../js/config.js';
 import {inMinutes} from '../js/nowcast.js';
 
 const HALF_HOUR = {when: 'בחצי השעה הקרובה', short: 'בחצי שעה'};
 
 export function headline(rs, sky){
   const {now, start, hint} = rs;
-  if (now.rate >= WET){
+  if (now.wet){
     if (!now.likely) return {title: now.level[1], when: 'ייתכן שיורד עכשיו', short: 'ייתכן עכשיו'};
     const sure = now.fromModel ? 'כנראה ' : '';
     return {title: now.level[1], when: sure + 'יורד עכשיו', short: sure + 'עכשיו'};

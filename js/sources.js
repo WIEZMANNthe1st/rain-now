@@ -1,7 +1,8 @@
 // טעינת שני מקורות הנתונים, המכ"ם ותחזית המודל. משותף לאתר ולווידג'ט: ההבדל היחיד ביניהם הוא איך קוראים את הפיקסלים של אריח
-import {TILE as N} from './config.js?v=202612162252';
-import {getJSON, fetchWeather, within} from './api.js?v=202612162252';
-import {tiles, toGrid, movement} from './radar.js?v=202612162252';
+import {TILE as N} from './config.js?v=202612162328';
+import {getJSON, within} from './net.js?v=202612162328';
+import {fetchWeather} from './api.js?v=202612162328';
+import {tiles, toGrid, movement} from './radar.js?v=202612162328';
 
 const SOURCE_MS = 12_000;   // ההמתנה לכל מקור באתר
 const CENTER = (N / 2 * N + N / 2) * 4;   // הפיקסל של הנקודה עצמה, באמצע האריח

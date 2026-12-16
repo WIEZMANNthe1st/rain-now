@@ -46,7 +46,7 @@ test('מכ"ם יבש ומודל רטוב: "כנראה", ולכל היותר גש
 test('מודל חלש מתחת לסף לא גובר על מכ"ם יבש', () => {
   const v = decide(radar(), [0.3, 0.3, 0.3]);
   assert.equal(v.verdict, 'ייתכן גשם קל בחצי השעה הקרובה');
-  assert.equal(v.nowRate, 0);
+  assert.equal(v.now.rate, 0);
   assert.equal(v.accent, null);
 });
 

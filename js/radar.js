@@ -1,6 +1,6 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות.
 // חישוב בלבד, בלי רשת ובלי DOM: משותף לאתר ולווידג'ט (הטעינה עצמה: sources.js), ולכן שניהם מגיעים לאותה תחזית
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612162252';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612162328';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
@@ -24,7 +24,7 @@ export function toGrid(d){
 }
 
 // ההזזה (בפיקסלים ל־10 דקות) שמתאימה הכי טוב בין שתי תמונות עוקבות. null אם אין מספיק גשם
-export function motion(a, b){
+function motion(a, b){
   const W = 70, S = 14, c = N / 2;
   let rainy = 0;
   for (let y = c - W; y < c + W; y++) for (let x = c - W; x < c + W; x++) if (b[y*N + x] > RAIN_DBZ) rainy++;
@@ -62,7 +62,7 @@ const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2
 
 // כתובות האריחים לנקודה: כיסוי, ושלוש תמונות המכ"ם האחרונות
 // כש־RainViewer תקוע ואין תמונה עדכנית: שגיאה, וממשיכים בלי מכ"ם. גשם מלפני שעה הוא לא "עכשיו"
-export const MAX_AGE_MIN = 40;   // תמונה חדשה כל 10 דקות, ומגיעה באיחור של כמה דקות
+const MAX_AGE_MIN = 40;   // תמונה חדשה כל 10 דקות, ומגיעה באיחור של כמה דקות
 export function tiles(maps, lat, lon, now){
   const ll = `${lat.toFixed(4)}/${lon.toFixed(4)}`, past = maps.radar.past.slice(-3);
   if (!past.length || now / 1000 - past.at(-1).time > MAX_AGE_MIN * 60) throw new Error('radar: no recent image');

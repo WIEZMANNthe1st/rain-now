@@ -20,7 +20,7 @@ function tree(lens){
 }
 
 // deflate, RFC 1951. size: אורך הפלט הידוע מראש
-export function inflate(src, pos, size){
+function inflate(src, pos, size){
   const out = new Uint8Array(size); let o = 0, bit = 0, left = 0, last = 0;
   const take = n => { while (left < n){ if (pos >= src.length) throw new Error('png: short'); bit |= src[pos++] << left; left += 8; } const v = bit & (1 << n) - 1; bit >>>= n; left -= n; return v; };
   const read = t => { let code = 0, first = 0, i = 0; for (let l = 1; l < 16; l++){ code |= take(1); const c = t.count[l]; if (code - c < first) return t.symbol[i + code - first]; i += c; first = first + c << 1; code <<= 1; } throw new Error('png: code'); };

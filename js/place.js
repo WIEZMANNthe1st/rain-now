@@ -1,5 +1,5 @@
 // המקום שמוצג: זכירת המקום האחרון בדפדפן, וקישור ליישוב מסוים
-import {STORAGE_KEY} from './config.js?v=202612162252';
+import {STORAGE_KEY} from './config.js?v=202612162328';
 
 const inRange = (v, max) => Number.isFinite(v) && Math.abs(v) <= max;
 const isPlace = p => !!p?.name && inRange(p.lat, 90) && inRange(p.lon, 180);

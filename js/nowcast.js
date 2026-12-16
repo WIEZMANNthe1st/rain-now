@@ -8,11 +8,11 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, WET, MOVING_KMH, level, rank, compass} from './config.js?v=202612162252';
+import {LEADS, WET, MOVING_KMH, level, rank, compass} from './config.js?v=202612162328';
 
 // ---- ספים ----
-export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
-export const MODEL_HINT = 0.2;  // המכ"ם יבש והמודל מכאן ועד MODEL_WET: "ייתכן גשם קל" ומטריה. מתחת: "ייתכן טפטוף"
+const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
+const MODEL_HINT = 0.2;  // המכ"ם יבש והמודל מכאן ועד MODEL_WET: "ייתכן גשם קל" ומטריה. מתחת: "ייתכן טפטוף"
 const MODEL_CAP = 1.4;          // ...אבל לכל היותר "גשם קל": גשם חזק יותר היה נראה במכ"ם
 const LIKELY_FRAC = 0.4;        // בשורות קדימה: פחות מ־40% מהאזור רטוב = "ייתכן", לא ודאי
 const DRY_RUN = 3;              // "נפסק" = לפחות 3 דקות יבשות ברצף
@@ -36,7 +36,7 @@ export const inMinutes = m => m <= 1 ? 'בעוד כדקה' : `בעוד כ־${m} 
 // ---- 1. שורות ----
 function makeRow(L, rate, {fromModel = false, likely = true, notes = []} = {}){
   const lv = level(rate), wet = isWet(rate);
-  return {L, rate, level: lv, label: wet && !likely ? `ייתכן ${lv[1]}` : lv[1], likely: !wet || likely, notes, fromModel};
+  return {L, rate, wet, level: lv, label: wet && !likely ? `ייתכן ${lv[1]}` : lv[1], likely: !wet || likely, notes, fromModel};
 }
 
 // R: תוצאת project (או null, או {covered: false}), model: עוצמות המודל במ"מ/שעה לכל אחד מ־LEADS
@@ -54,7 +54,7 @@ function buildRows(R, model){
     if (radar) notes.push(isWet(rr) ? `מכ"ם: כ־${rr.toFixed(1)} מ"מ/שעה, ${Math.round(radarAt[i].frac * 100)}% מהסביבה רטובה` : 'מכ"ם: לא רואה גשם');
     if (mm != null) notes.push(`מודל: ${isWet(mm) ? mm.toFixed(1) + ' מ"מ/שעה' : 'יבש'}`);
     const row = makeRow(L, rate, {fromModel, likely, notes});
-    const hint = isWet(rate) ? null : hintOf(mm);
+    const hint = row.wet ? null : hintOf(mm);
     return hint ? {...row, hint, label: HINT_TEXT[hint]} : row;
   });
 }
@@ -139,7 +139,7 @@ const TREND_TEXT = {
 // ---- 5. התחלה: לפי ציר הדקות אם יש, אחרת לפי השורות ----
 function startOf(rows, startMin, startRate){
   if (startMin != null) return {min: startMin, name: level(startRate)[1], maybe: false, exact: true};
-  const row = rows.slice(1).find(r => isWet(r.rate));
+  const row = rows.slice(1).find(r => r.wet);
   return row ? {min: row.L, name: row.level[1], maybe: !row.likely, exact: false} : null;
 }
 
@@ -152,7 +152,7 @@ function source(R){
 
 function verdictText(now, start, edge, hint){
   if (edge?.by === 'radar') return `ייתכן שיורד עכשיו ${now.level[1]}`;
-  if (isWet(now.rate)) return `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
+  if (now.wet) return `${now.fromModel ? 'כנראה ' : ''}יורד עכשיו ${now.level[1]}`;
   if (start) return `${start.maybe ? 'ייתכן ' : ''}${start.name} ${start.exact ? 'מתחיל ' : ''}${inMinutes(start.min)}`;
   if (hint) return `${HINT_TEXT[hint]} בחצי השעה הקרובה`;
   return 'לא צפוי גשם בחצי השעה הקרובה';
@@ -182,28 +182,27 @@ export function decide(R, model){
 
   const edge = leadingEdge(rows[0], t, model, R);
   if (edge) rows[0] = edge.now;
-  const now = rows[0], wetNow = isWet(now.rate);
+  const now = rows[0];
 
-  const tr = wetNow && !edge ? trend(rows, now, t.stop, timeline) : null;
+  const tr = now.wet && !edge ? trend(rows, now, t.stop, timeline) : null;
   alignGrowth(rows, tr, timeline);
   const start = startOf(rows, edge ? null : t.start, t.startRate);   // כשמטפטף בקצה, הגשם שבדרך כבר בשורת ההסבר
 
   // הרמז החזק ביותר בחצי השעה, רק כשאף שורה לא רטובה
   const hints = rows.map(r => r.hint);
-  const hint = wetNow || start ? null : hints.includes('rain') ? 'rain' : hints.includes('drizzle') ? 'drizzle' : null;
+  const hint = now.wet || start ? null : hints.includes('rain') ? 'rain' : hints.includes('drizzle') ? 'drizzle' : null;
 
   const worst = Math.max(...rows.map(r => r.rate));
   return {
     rows, radar,
-    verdict: verdictText(now, wetNow ? null : start, edge, hint),
+    verdict: verdictText(now, now.wet ? null : start, edge, hint),
     sub: subText(R, now, edge, tr, !!hint),
     accent: isWet(worst) ? level(worst)[2] : null,
-    nowRate: now.rate,
     now,    // השורה של "עכשיו": ממנה הכותרת, הסצנה והאייקון (ראו sky.js)
     hint,
     coming: edge ? edge.coming : null,   // מטפטף לפני אזור גשם: מתי הגשם עצמו מגיע
     trend: tr,   // כשיורד: {kind: 'stop' | 'weaken' | 'grow', min, name}, או null
     start,  // מתי ומה מתחיל: {min, name, maybe}, או null
-    dry: !wetNow && !start && !hint   // אין שום סימן לגשם בחצי השעה
+    dry: !now.wet && !start && !hint   // אין שום סימן לגשם בחצי השעה
   };
 }

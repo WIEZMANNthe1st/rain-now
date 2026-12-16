@@ -1,21 +1,8 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {fromHourStart} from './model.js?v=202612162252';
+import {getJSON, within} from './net.js?v=202612162328';
+import {fromHourStart} from './model.js?v=202612162328';
 
-// שירות שלא עונה ולא מחזיר שגיאה נחשב לתקלה אחרי ms, כדי שלא נחכה לו בלי סוף.
-// במארח של הווידג'ט אין clearTimeout, ושם יש ממילא הגבלה של 15 שניות לכל בקשה
-export function within(ms, promise){
-  if (typeof clearTimeout === 'undefined') return promise;
-  let timer;
-  const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error('timeout')), ms); });
-  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
-}
 const LOOKUP_MS = 8000;   // חיפוש יישוב ושם מקום
-
-export async function getJSON(url, opts){
-  const r = await fetch(url, opts);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
-}
 
 async function searchOpenMeteo(q){
   const j = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=6&language=he&countryCode=IL`);

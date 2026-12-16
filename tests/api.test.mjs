@@ -1,7 +1,8 @@
 // חיפוש יישוב וטעינת המקורות. הרצה: npm test
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {geocode, within} from '../js/api.js';
+import {geocode} from '../js/api.js';
+import {within} from '../js/net.js';
 
 test('חיפוש יישוב: שני השירותים לא ענו = שגיאה, ענו בלי תוצאה = רשימה ריקה', async () => {
   const real = globalThis.fetch;
