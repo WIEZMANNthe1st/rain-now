@@ -8,7 +8,7 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612162011';
+import {LEADS, LEVELS, WET, MOVING_KMH, level, compass} from './config.js?v=202612162020';
 
 // ---- ספים ----
 export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
@@ -202,6 +202,7 @@ export function decide(R, model){
     nowRate: now.rate,
     now,    // השורה של "עכשיו": ממנה הכותרת, הסצנה והאייקון (ראו sky.js)
     hint,
+    coming: edge ? edge.coming : null,   // מטפטף לפני אזור גשם: מתי הגשם עצמו מגיע
     first: start ? start.min : null,
     firstLv: start ? start.name : null
   };

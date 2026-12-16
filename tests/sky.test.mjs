@@ -64,3 +64,12 @@ test('אנימציית גשם אם ורק אם הכרטיס אומר שיורד,
         if (rs.verdict.startsWith('לא צפוי')) assert.doesNotMatch(sky.text + says, /ייתכן|מטריה|טיפות/, at);
       }
 });
+
+test('ויצמן והכרטיס אומרים אותו זמן', () => {
+  for (let start = 1; start <= 30; start++) for (const speed of [5, 16, 23, 60]) for (const mm of [0, .1, .3]){
+    const tl = Array.from({length: 31}, (_, m) => m >= start ? 1 : 0), R = radar(0, tl, speed);
+    R.out[0] = {L: 10, rate: 0, frac: 0}; R.out[1].frac = 0.2;   // כמו במקרה מ־16.12: שורת 10 הדקות עוד יבשה
+    const {rs, says} = all(3, R, [mm, mm, mm]), said = says.match(/בעוד (כ־\d+ דקות|כדקה)/)?.[0];
+    if (said) assert.ok((rs.verdict + rs.sub).includes(said), `${start}/${speed}/${mm}: ${says} | ${rs.verdict} | ${rs.sub}`);
+  }
+});
