@@ -22,7 +22,7 @@ const layouts = {
   },
 
   wide(v) {
-    const half = v.inner * 0.5, side = half - 12, strip = v.w && v.H >= 2 * v.E + 40 + 118 * v.fs && side >= 110 * v.fs;
+    const half = v.inner * 0.5, side = half - 12, strip = v.w && v.H >= 2 * v.E + 40 + (v.peak ? 124 : 118) * v.fs && side >= 110 * v.fs;
     return tappable(v, head(v), push(), Row(M.fillMaxWidth(), gap(12),
       Column(M.weight(1), title(v, side, strip ? 28 : 34), strip ? hoursStrip(v, side) : null), picture(v, Math.min(half, v.H - 2 * v.E - 36), half)), push(0.5));
   },

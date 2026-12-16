@@ -7,7 +7,7 @@ const HEAD = 32;   // גובה השורה העליונה
 const frame = ctx => {
   const w = ctx.state.d ? Core.view(ctx.state.d, ctx.now) : null, E = edge(ctx);
   const waiting = { title: ctx.loadError ? "אין תחזית" : "רגע, בודק", when: "גשם בחצי השעה", short: "גשם" };
-  return { ctx, w, E, W: ctx.width, H: ctx.height, inner: ctx.width - 2 * E, fs: ctx.fontScale, text: w ? w.headline : waiting, dry: !w || w.dry };
+  return { ctx, w, E, W: ctx.width, H: ctx.height, inner: ctx.width - 2 * E, fs: ctx.fontScale, text: w ? w.headline : waiting, peak: w?.peak, dry: !w || w.dry };
 };
 
 const root = node => CompositionLocalProvider(LocalLayoutDirection.provides(LayoutDirection.Rtl), MaterialTheme({ colorScheme: { primary: K.accent, onPrimary: K.onAccent } }, Surface({ color: K.ground, contentColor: K.ink }, node)));
@@ -25,17 +25,24 @@ const refreshKey = () => IconButton(M.size(32), { onClick: action("refresh") }, 
 const head = (v, { m = M, refresh = true } = {}) => Row(m.fillMaxWidth().heightIn({ min: HEAD }), gap(6),
   v.inner >= 170 * v.fs ? [say(PLACE.name, 15, Normal, K.soft), push()] : null, clock(), push(), temperature(v), refresh && v.inner >= 125 * v.fs ? refreshKey() : null);
 
+// "מתי" בשורה אחת, ואם הגשם עומד להתחזק – גם השיא. כשצר: השיא במקום "עכשיו" (הכותרת אומרת מה יורד עכשיו)
+const whenLine = (v, room, size, lines = 1) => {
+  const { short } = v.text, p = v.peak, fit = s => s.length * 0.52 * size * v.fs <= room * (lines > 1 ? 1.5 : 1);
+  return rtl((p && [short + " · " + p.text, p.now ? p.text : short].find(fit)) || short);
+};
 // הכותרת ליד התמונה: עד שתי שורות, בגודל שנכנס ברוחב room
 const title = (v, room, most = 34) => {
+  const peak = v.H - 2 * v.E - HEAD >= 112 * v.fs;   // יש גובה לשורה נפרדת לשיא
   const { title, when, short } = v.text, size = [34, 28].find(s => s <= most && title.length * 0.55 * s * v.fs <= room) ?? 20;
-  return Column(stack(4), say(title, size, Bold, K.ink, M, { maxLines: 2 }), say(room < 130 * v.fs ? rtl(short) : when, 15, Normal, K.soft, M, { maxLines: 2 }));
+  return Column(stack(4), say(title, size, Bold, K.ink, M, { maxLines: 2 }), say(!peak ? whenLine(v, room, 15, 2) : room < 130 * v.fs ? rtl(short) : when, 15, Normal, K.soft, M, { maxLines: 2 }),
+    peak && v.peak ? say(rtl(v.peak.text), 15, SemiBold, K.ink, M, { maxLines: 2 }) : null);
 };
 // הכותרת מעל התמונה: שורה אחת, מקוצרת כשצר
 const slimTitle = v => {
   const { title } = v.text, text = title.length * 10 * v.fs > v.inner ? title.replace(" מאוד", "").replace(/^אולי (.*)/, "$1?") : title;
   return say(text, text.length * 15.4 * v.fs <= v.inner ? 28 : 20, Bold, K.ink);
 };
-const slimWhen = v => say(rtl(v.text.short), 13, Normal, K.soft);
+const slimWhen = v => say(whenLine(v, v.inner, 13), 13, Normal, K.soft);
 
 // התמונה: גובה u, רוחב עד room
 const picture = (v, u, room) => (v.dry ? fair(u, room, v.w ? v.w.sky.kind : "partly", v.w ? v.w.day : true) : umbrella(u, room, v.w.steps, v.fs));

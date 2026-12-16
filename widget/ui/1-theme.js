@@ -10,9 +10,9 @@ const M = Modifier, P = ColorProvider, { Normal, SemiBold, Bold } = FontWeight, 
 const K = {
   ground: P("#CBE6FF", "#0B2C47"), ink: P("#062B4A", "#FFFFFF"), soft: P("#416380", "#BCC5CD"), bubble: P("#B0D4F6", "#27496A"),
   accent: P("#0F55B5", "#8CCBFF"), onAccent: P("#FFFFFF", "#0B2C47"), cloud: P("#FFFFFF", "#DCE5EE"),
-  track: P("#AAC6E0", "#345066"), pale: P("#5C97D8", "#5688B3"), storm: P("#D9571A", "#F58A4B"),
+  track: P("#AAC6E0", "#345066"), storm: P("#D9571A", "#F58A4B"),
 };
-const STRENGTH = [K.track, K.pale, K.accent, K.ink, K.storm, K.storm, K.storm];   // לפי הדרגה בסולם העוצמות של האתר: יבש, טפטוף, קל, בינוני, חזק...
+const STRENGTH = [K.track, P("#5C97D8", "#A8C4C0"), P("#0F55B5", "#74B6FF"), P("#062B4A", "#2E7DFF"), K.storm, K.storm, K.storm];   // לפי הדרגה בסולם העוצמות של האתר: יבש, טפטוף, קל, בינוני, חזק...
 
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const gap = n => ({ verticalAlignment: middle, horizontalArrangement: Arrangement.spacedBy(n) });

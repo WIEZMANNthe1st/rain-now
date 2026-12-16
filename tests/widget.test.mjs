@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {deflateSync} from 'node:zlib';
 import {decode, bytes} from '../widget/png.js';
 import {load, view} from '../widget/core.js';
+import {peak} from '../widget/headline.js';
 import {project, movement, toGrid, tiles} from '../js/radar.js';
 import {fetchWeather} from '../js/api.js';
 import {leadsAt} from '../js/model.js';
@@ -79,4 +80,14 @@ test('תמונת מכ"ם ישנה לא מוצגת כ"עכשיו"', () => {
   assert.ok(tiles(maps(15), 32, 35, now));
   assert.throws(() => tiles(maps(50), 32, 35, now));
   assert.throws(() => tiles({host: 'h', radar: {past: []}}, 32, 35, now));
+});
+
+test('שיא בחצי השעה: רק כשהוא חזק מהכותרת, ולפי השורות', () => {
+  const R = (now, ...out) => ({covered: true, now, nowFrac: 1, speed: 12, mv: {dx: 6, dy: 0}, timeline: Array.from({length: 31}, (_, m) => [now, ...out][Math.round(m / 10)]), out: out.map((rate, i) => ({L: 10 * (i + 1), rate, frac: rate ? 1 : 0}))});
+  const at = (...r) => peak(decide(R(...r), [null, null, null]));
+  assert.deepEqual(at(1, 4, 12, 4), {text: "חזק בעוד 20\u00a0דק'", now: true});
+  assert.equal(at(4, 4, 1, 0), null);
+  assert.equal(at(0, 0, 0, 0), null);
+  assert.equal(at(1, 1, 1, 30).text, "חזק מאוד בעוד 30\u00a0דק'");
+  assert.equal(at(0, 1, 12, 12).now, false);
 });

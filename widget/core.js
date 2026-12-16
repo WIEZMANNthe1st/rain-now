@@ -7,7 +7,7 @@ import {decide} from '../js/nowcast.js';
 import {skyNow, withoutModel} from '../js/sky.js';
 import {message, rainLater} from '../js/says.js';
 import {kindWithRain, rank} from '../js/config.js';
-import {headline, outdatedHeadline} from './headline.js';
+import {headline, peak, outdatedHeadline} from './headline.js';
 import {bytes, decode} from './png.js';
 
 const STEP = 10 * 60_000, AHEAD = 7, HOURS_SHOWN = 14;   // התחזית מחושבת מראש ל־60 הדקות הבאות, בצעדים של 10
@@ -72,8 +72,8 @@ export function view(d, now){
   const rs = decide(R, model), {code, day, temp} = weatherAt(d, now), sky = skyNow(code, rs);
   const outdated = !R?.covered && model.includes(null);   // הטלפון לא עדכן שעות, ואין נתונים לחצי השעה: לא אומרים "אין גשם"
   const words = outdated
-    ? {headline: outdatedHeadline(now - d.at), dry: true, says: 'לא התעדכנתי כבר הרבה זמן. באתר יש תחזית טרייה.'}
-    : {headline: headline(rs, sky), dry: rs.dry, says: message({rs, kind: sky.kind, isDay: day, temp, later: rainLater(w, now)})};
+    ? {headline: outdatedHeadline(now - d.at), peak: null, dry: true, says: 'לא התעדכנתי כבר הרבה זמן. באתר יש תחזית טרייה.'}
+    : {headline: headline(rs, sky), peak: peak(rs), dry: rs.dry, says: message({rs, kind: sky.kind, isDay: day, temp, later: rainLater(w, now)})};
   return {
     rs, sky, day: !!day, temp, ...words,
     steps: rs.rows.map(r => ({L: r.L, name: r.level[1], rank: rank(r.rate)})),
