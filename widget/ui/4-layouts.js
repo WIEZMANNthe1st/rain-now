@@ -15,7 +15,7 @@ const layouts = {
     const left = v.H - 2 * v.E - HEAD - v.fs * 33 - 4;   // מה שנשאר מתחת לכותרת
     if (v.dry) { const u = left - 4;
       return tappable(v, top, slimTitle(v), push(), Row(M.fillMaxWidth(), { verticalAlignment: Alignment.Bottom, horizontalArrangement: Arrangement.spacedBy(8) },
-        say(v.text.short, 13, Normal, K.soft, M.weight(1), { maxLines: 3 }), picture(v, u, Math.min(u * 1.2, half)))); }
+        say(v.text.short, 13, Normal, K.soft, M.weight(1), { maxLines: 3 }), picture(v, u, Math.min(u * 1.2, half, v.inner - 8 - 52 * v.fs)))); }
     const line = v.fs * 19, two = left >= line + 75;   // יש מקום גם ל"מתי"
     return tappable(v, top, slimTitle(v), two ? [space(4), slimWhen(v)] : null, push(),
       Box(M.fillMaxWidth(), { contentAlignment: Alignment.Center }, picture(v, Math.min(v.inner, left - (two ? line : 0)), v.inner)), push(0.01));

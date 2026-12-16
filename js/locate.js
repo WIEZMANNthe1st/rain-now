@@ -1,5 +1,5 @@
 // איתור המיקום של המכשיר
-import {placeName, HERE} from './api.js?v=202612162032';
+import {placeName, HERE} from './api.js?v=202612162050';
 
 const ERRORS = {
   1: 'הגישה למיקום חסומה. אפשר לאשר אותה בהגדרות הדפדפן (או בהגדרות הטלפון ← פרטיות ← שירותי מיקום), או להקליד שם יישוב.',
@@ -10,7 +10,7 @@ const INSECURE = 'איתור מיקום עובד רק כשהאפליקציה פ�
 // הטלפון מחזיר לפעמים קודם מיקום ישן או גס, ורק אחר כך מיקום מדויק,
 // לכן ממשיכים להאזין עד 20 שניות ומעדכנים כשמגיע מיקום טוב יותר
 const WATCH_MS = 20_000, GOOD_ENOUGH_M = 100;
-let watchId = null;
+let watchId = null, session = 0;
 
 function stopWatch(){ if (watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; } }
 
@@ -24,17 +24,26 @@ async function toPlace(coords){
   return {name: n.name, extra: [n.extra, 'לפי המיקום שלך'].filter(Boolean).join(' · '), lat, lon, gps: true, acc: Math.round(coords.accuracy), known: n.name !== HERE};
 }
 
+// מפסיק לגמרי: גם תשובה שכבר בדרך לא תחליף את מה שנבחר אחר כך
+export function stopLocating(){ session++; stopWatch(); }
+
 export const canLocate = () => window.isSecureContext && !!navigator.geolocation;
 
 // fresh: בלי מיקום שמור מהדקה האחרונה. onPlace נקראת לכל מיקום טוב יותר, onError רק אם לא נמצא אף אחד
 export function locate({fresh = false, onPlace, onError}){
   if (!canLocate()) return onError(INSECURE);
-  stopWatch();
+  stopLocating();
+  const mine = session;
   let best = null;
   watchId = navigator.geolocation.watchPosition(
     async ({coords}) => {
       const fix = {lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy};
-      if (isBetter(fix, best)){ best = fix; onPlace(await toPlace(coords)); }
+      if (isBetter(fix, best)){
+        best = fix;
+        const place = await toPlace(coords);
+        if (mine !== session) return;
+        if (best === fix) onPlace(place);
+      }
       if (fix.acc <= GOOD_ENOUGH_M) stopWatch();
     },
     err => {
@@ -43,5 +52,5 @@ export function locate({fresh = false, onPlace, onError}){
       onError(ERRORS[err.code] || 'לא הצלחתי לאתר מיקום. נסו שוב או הקלידו שם יישוב.');
     },
     {enableHighAccuracy: true, timeout: 15000, maximumAge: fresh ? 0 : 60_000});
-  setTimeout(stopWatch, WATCH_MS);
+  setTimeout(() => { if (mine === session) stopWatch(); }, WATCH_MS);
 }

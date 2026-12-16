@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {decide} from '../js/nowcast.js';
-import {skyNow} from '../js/sky.js';
+import {skyNow, isDaylight} from '../js/sky.js';
 import {message} from '../js/buddy.js';
 import {WET} from '../js/config.js';
 
@@ -72,4 +72,15 @@ test('ויצמן והכרטיס אומרים אותו זמן', () => {
     const {rs, says} = all(3, R, [mm, mm, mm]), said = says.match(/בעוד (כ־\d+ דקות|כדקה)/)?.[0];
     if (said) assert.ok((rs.verdict + rs.sub).includes(said), `${start}/${speed}/${mm}: ${says} | ${rs.verdict} | ${rs.sub}`);
   }
+});
+
+test('יום ולילה ברחובות', () => {
+  const day = iso => isDaylight(31.89, 34.81, Date.parse(iso));
+  assert.deepEqual(['2026-12-16T06:15+02:00', '2026-12-16T06:50+02:00', '2026-12-16T12:00+02:00', '2026-12-16T16:20+02:00', '2026-12-16T16:55+02:00', '2026-12-16T23:00+02:00'].map(day), [false, true, true, true, false, false]);
+  assert.deepEqual(['2026-06-21T05:15+03:00', '2026-06-21T05:50+03:00', '2026-06-21T19:35+03:00', '2026-06-21T20:05+03:00'].map(day), [false, true, true, false]);
+});
+
+test('בלי תחזית מודל: ויצמן לא מכריז על יום מושלם', () => {
+  const rs = decide(radar(), [null, null, null]);
+  assert.match(message({rs, kind: 'cloudy', isDay: true, temp: null, later: null}), /לפי המכ"ם/);
 });

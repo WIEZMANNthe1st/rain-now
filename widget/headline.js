@@ -15,3 +15,9 @@ export function headline(rs, sky){
   if (hint) return {title: hint === 'rain' ? 'אולי גשם קל' : 'אולי טפטוף', ...HALF_HOUR};
   return {title: sky.kind === 'snow' ? 'שלג' : 'אין גשם', ...HALF_HOUR};
 }
+
+// אין נתונים לחצי השעה הקרובה. age: הזמן מאז העדכון האחרון, במילישניות
+export function outdatedHeadline(age){
+  const h = Math.max(1, Math.round(age / 3600e3)), ago = h === 1 ? 'לפני שעה' : h === 2 ? 'לפני שעתיים' : h < 24 ? `לפני ${h} שעות` : null;
+  return {title: 'לא מעודכן', when: 'עודכן ' + (ago ?? 'לפני יותר מיום'), short: ago ?? 'מאתמול'};
+}

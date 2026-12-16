@@ -1,6 +1,6 @@
 /* ויצמן מזג האוויר
    גופן: Noto Sans Hebrew צר (ברוח ynet). צבעים: שנהב, כחול 1F4CA5, כתום EB7332, מנטה, צהוב, חום. */
-:root{--f:'Noto Sans Hebrew Variable','Noto Sans Hebrew',Arial,sans-serif;color-scheme:light;--bg:#F3EFE5;--paper:#FBF9F4;--line:#E2DBCB;--ink:#453324;--mute:#7d6a58;--blue:#1F4CA5;--orange:#EB7332;--mint:#A0C2BE;--yellow:#F3E891;--brown:#67432B}
+:root{--f:'Noto Sans Hebrew Variable','Noto Sans Hebrew',Arial,sans-serif;color-scheme:light;--bg:#F3EFE5;--paper:#FBF9F4;--line:#E2DBCB;--ink:#453324;--mute:#746251;--blue:#1F4CA5;--orange:#EB7332;--mint:#A0C2BE;--yellow:#F3E891;--brown:#67432B}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip}
 .wrap{max-width:760px;margin:auto;padding:16px max(4vw,14px) 40px}
@@ -24,7 +24,7 @@ form{display:flex;gap:8px;flex-wrap:wrap}
 .field{flex:1 1 220px;position:relative}
 .field svg{position:absolute;inset-inline-start:14px;top:50%;translate:0 -50%;width:20px;height:20px;stroke:var(--mute)}
 input{width:100%;font:inherit;font-size:17px;padding:13px 14px;padding-inline-start:44px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
-input::placeholder{color:#a8988a}
+input::placeholder{color:#7b6a5a}
 button{font:600 16px var(--f);min-height:48px;padding:0 18px;border-radius:14px;border:0;background:var(--blue);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 button.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}

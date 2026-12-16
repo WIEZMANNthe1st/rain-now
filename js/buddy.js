@@ -1,7 +1,7 @@
 // ויצמן: מדבקה ובועת דיבור שמשתנות לפי מזג האוויר
-import {WET} from './config.js?v=202612162032';
-import {inMinutes} from './nowcast.js?v=202612162032';
-import {$, hhmm} from './dom.js?v=202612162032';
+import {WET} from './config.js?v=202612162050';
+import {inMinutes} from './nowcast.js?v=202612162050';
+import {$, hhmm} from './dom.js?v=202612162050';
 
 const STICKER = {
   rain: 'assets/weitzman-rain.webp',
@@ -31,6 +31,7 @@ export function message({rs, kind, isDay, temp, later}){
   if (kind === 'snow') return 'המודל מדבר על שלג! מעיל לכם, סוודר לי.';
   if (rs.hint === 'rain') return 'המכ"ם רגוע, אבל המודל מדבר על גשם קל. בכל זאת, קחו מטריה.';
   if (rs.hint) return 'אולי כמה טיפות, לא יותר. אפשר לצאת לסיבוב!';
+  if (temp == null) return 'לפי המכ"ם יבש בחצי השעה הקרובה. על השאר אין לי נתונים כרגע.';
   if (!isDay) return later ? `לילה יבש, אבל לקראת ${later} צפוי גשם. סיבוב לילה קצר עכשיו?` : 'לילה שקט ויבש. סיבוב אחרון ולישון.';
   if (temp < 10) return 'יבש אבל קר. מעיל לכם, סוודר לי.';
   if (temp >= 28) return 'חם! מים קרים לי, צל לכם, ואת הטיול נעשה לקראת ערב.';
@@ -42,10 +43,9 @@ function sticker({rs, kind, isDay}){
   return isDay ? 'sun' : 'night';
 }
 
-// W: תחזית Open-Meteo (או null), rs: תוצאת renderRain, sky: תוצאת skyNow (או null)
-export function buddy(W, rs, sky){
-  const c = W?.current;
-  const ctx = {rs, kind: sky ? sky.kind : 'cloudy', isDay: c ? c.is_day : 1, temp: c ? c.temperature_2m : 20, later: rainLater(W)};
+// W: תחזית Open-Meteo (או null), rs: תוצאת renderRain, sky: תוצאת skyNow
+export function buddy(W, rs, sky, isDay){
+  const ctx = {rs, kind: sky.kind, isDay, temp: W ? W.current.temperature_2m : null, later: rainLater(W)};
   const v = sticker(ctx), img = $('buddyImg');
   if (img.dataset.v !== v){
     img.src = STICKER[v];

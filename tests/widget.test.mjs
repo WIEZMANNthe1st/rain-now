@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {deflateSync} from 'node:zlib';
 import {decode, bytes} from '../widget/png.js';
 import {load, view} from '../widget/core.js';
-import {project, movement, toGrid} from '../js/radar.js';
+import {project, movement, toGrid, tiles} from '../js/radar.js';
 import {fetchWeather, leadsAt} from '../js/api.js';
 import {decide} from '../js/nowcast.js';
 import {skyNow} from '../js/sky.js';
@@ -63,4 +63,19 @@ test('אותה תחזית בווידג\'ט ובאתר, גם ברגעים הבא�
       }
     } finally { globalThis.fetch = real; }
   }
+});
+
+test('הטלפון לא עדכן שעות: "לא מעודכן", לא "אין גשם"', () => {
+  const at = Date.now(), n = 12, hours = 27, d = {at, lat: 31.9, lon: 34.8, R: null, w: {code: 61, day: 1, temp: 12, quarter: {t: Array.from({length: n}, (_, i) => at + i * 900e3), mm: Array(n).fill(1)},
+    hourly: {t: Array.from({length: hours}, (_, i) => at + i * 3600e3), time: Array(hours).fill('2026-12-16T12:00'), temperature_2m: Array(hours).fill(12), precipitation_probability: Array(hours).fill(90), precipitation: Array(hours).fill(1), weather_code: Array(hours).fill(61), is_day: Array(hours).fill(1)}}};
+  assert.equal(view(d, at + 3600e3).headline.title, 'גשם בינוני');
+  for (const h of [3, 5, 23, 30]){ const v = view(d, at + h * 3600e3); assert.equal(v.headline.title, 'לא מעודכן'); assert.doesNotMatch(v.headline.when + v.says, /אין גשם|יבש/); }
+  assert.equal(view(d, at + 5 * 3600e3).headline.when, 'עודכן לפני 5 שעות');
+});
+
+test('תמונת מכ"ם ישנה לא מוצגת כ"עכשיו"', () => {
+  const now = Date.now(), maps = age => ({host: 'h', radar: {past: [{time: now / 1000 - age * 60, path: '/x'}]}});
+  assert.ok(tiles(maps(15), 32, 35, now));
+  assert.throws(() => tiles(maps(50), 32, 35, now));
+  assert.throws(() => tiles({host: 'h', radar: {past: []}}, 32, 35, now));
 });

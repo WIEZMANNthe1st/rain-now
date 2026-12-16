@@ -1,18 +1,21 @@
 // נקודת הכניסה: מחברת בין בחירת המקום, משיכת הנתונים והציור
-import {REFRESH_MS} from './config.js?v=202612162032';
-import {$, esc, clockNow} from './dom.js?v=202612162032';
-import {geocode, fetchWeather} from './api.js?v=202612162032';
-import {radarForecast} from './radar-source.js?v=202612162032';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612162032';
-import {skyNow} from './sky.js?v=202612162032';
-import {initScene, scene} from './scene.js?v=202612162032';
-import {buddy} from './buddy.js?v=202612162032';
-import {locate, canLocate} from './locate.js?v=202612162032';
-import {lastPlace, savePlace, linkedPlace} from './place.js?v=202612162032';
-import {checkUpdate} from './update.js?v=202612162032';
+import {REFRESH_MS} from './config.js?v=202612162050';
+import {$, esc, clockNow} from './dom.js?v=202612162050';
+import {geocode, fetchWeather} from './api.js?v=202612162050';
+import {radarForecast} from './radar-source.js?v=202612162050';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612162050';
+import {skyNow, isDaylight} from './sky.js?v=202612162050';
+import {initScene, scene} from './scene.js?v=202612162050';
+import {buddy} from './buddy.js?v=202612162050';
+import {locate, stopLocating, canLocate} from './locate.js?v=202612162050';
+import {lastPlace, savePlace, linkedPlace} from './place.js?v=202612162050';
+import {checkUpdate} from './update.js?v=202612162050';
 
 const WEATHER_PARTS = ['nowCard', 'hTitle', 'hours', 'dTitle', 'days'];   // מוצגים רק כשיש תחזית מודל
+const CLOUDY = 3, RETURN_MS = 60_000;   // חזרה ללשונית: מרעננים רק אם עברה דקה
 let current = null, timer = null;
+let shown = null;             // מה שעל המסך: {place, at}
+let runs = 0, searches = 0;   // מונים: תשובה שהגיעה אחרי בקשה חדשה יותר נזרקת
 
 // ---- שורת המצב ----
 function setStatus(text, {busy = false, showRefresh = false, link = null} = {}){
@@ -33,30 +36,46 @@ const mapLink = place => place.gps ? {href: `https://www.google.com/maps?q=${pla
 const value = r => r.status === 'fulfilled' ? r.value : null;
 
 async function run(place){
+  const mine = ++runs;
   current = place; clearTimeout(timer);
   $('choices').innerHTML = '';
   setStatus(`בודק את ${place.name}…`, {busy: true});
 
   const [R, W] = (await Promise.allSettled([radarForecast(place.lat, place.lon), fetchWeather(place.lat, place.lon)])).map(value);
-  if (!R && !W){ setStatus('לא הצלחתי למשוך נתונים. בדוק חיבור לאינטרנט ונסה שוב.', {showRefresh: true}); return; }
+  if (mine !== runs) return;
+  timer = setTimeout(() => refresh(), REFRESH_MS);
+  if (!R && !W){ showFailure(place); return; }
 
   show(place, R, W);
+  shown = {place, at: Date.now(), clock: clockNow()};
   setStatus(statusOf(place), {showRefresh: true, link: mapLink(place)});
   savePlace(place);
-  timer = setTimeout(() => refresh(), REFRESH_MS);
 }
+
+const samePlace = (a, b) => a.name === b.name && Math.hypot(a.lat - b.lat, a.lon - b.lon) < .02;
+
+// אין נתונים בכלל: אותו מקום – הנתונים הקודמים נשארים, עם השעה שלהם. מקום אחר – לא משאירים נתונים של מישהו אחר
+function showFailure(place){
+  const keep = shown && samePlace(shown.place, place);
+  if (!keep){
+    shown = null;
+    for (const id of [...WEATHER_PARTS, 'out']) $(id).classList.add('hide');
+    setHint(`אין כרגע נתונים ל${place.name}.`);
+  }
+  setStatus(`לא הצלחתי למשוך נתונים. ${keep ? `מוצגים הנתונים מ־${shown.clock}. ` : ''}בדקו את החיבור לאינטרנט, אנסה שוב בעוד 5 דקות.`, {showRefresh: true});
+}
+
+function setHint(text){ $('hint').textContent = text; $('hint').classList.remove('hide'); }
 
 // R: מכ"ם, W: תחזית מודל. אחד מהם יכול להיות null
 function show(place, R, W){
   const rs = renderRain(R, W ? W.leads : [null, null, null]);
-  const sky = W ? skyNow(W.current.weather_code, rs) : null;
-  if (W){
-    renderNow(place, W, sky); renderHours(W, sky); renderDays(W);
-    scene(sky.kind, W.current.is_day);
-  }
+  const sky = skyNow(W ? W.current.weather_code : CLOUDY, rs), isDay = W ? W.current.is_day : isDaylight(place.lat, place.lon, Date.now());
+  scene(sky.kind, isDay);
+  buddy(W, rs, sky, isDay);
   for (const id of WEATHER_PARTS) $(id).classList.toggle('hide', !W);
-  buddy(W, rs, sky);
-  $('hint').classList.toggle('hide', !!W);
+  if (W){ renderNow(place, W, sky); renderHours(W, sky); renderDays(W); $('hint').classList.add('hide'); }
+  else setHint(`${place.name}: אין כרגע טמפרטורה ותחזית לשעות הבאות. הגשם בחצי השעה הקרובה הוא לפי המכ"ם.`);
   $('out').classList.remove('hide');
 }
 
@@ -65,8 +84,12 @@ async function onSearch(e){
   e.preventDefault();
   const q = $('q').value.trim();
   if (!q) return;
+  const mine = ++searches;
+  stopLocating();
   $('q').blur(); setStatus('מחפש יישוב…', {busy: true}); $('choices').innerHTML = '';
-  const res = await geocode(q);
+  const res = await geocode(q).catch(() => null);
+  if (mine !== searches) return;
+  if (!res){ setStatus('שירות החיפוש לא זמין. בדקו את החיבור לאינטרנט ונסו שוב.'); return; }
   if (!res.length){ setStatus('לא מצאתי יישוב בשם הזה. נסה כתיב אחר.'); return; }
   if (res.length === 1 || res[0].name === q){ run(res[0]); return; }
   setStatus('איזה מהם?');
@@ -76,6 +99,7 @@ async function onSearch(e){
 
 // quiet: רענון ברקע – בכישלון נשארים עם המיקום הקודם בלי הודעת שגיאה
 function useLocation({quiet = false, fresh = false} = {}){
+  if (!quiet) searches++;   // מבטל חיפוש שעוד לא נענה
   if (!quiet && canLocate()) setStatus('מאתר מיקום…', {busy: true});
   locate({
     fresh,
@@ -96,7 +120,7 @@ checkUpdate();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   checkUpdate();
-  refresh();
+  if (!shown || Date.now() - shown.at > RETURN_MS) refresh();
 });
 
 const first = linkedPlace() ?? lastPlace();

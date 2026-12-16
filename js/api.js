@@ -1,12 +1,19 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {LEADS} from './config.js?v=202612162032';
+import {LEADS} from './config.js?v=202612162050';
 
-const getJSON = async (url, opts) => (await fetch(url, opts)).json();
+async function getJSON(url, opts){
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
 
+// רשימת יישובים, ריקה כשאין כזה. זורק שגיאה רק כששני השירותים לא ענו
 export async function geocode(name){
   const q = encodeURIComponent(name);
+  let answered = false;
   try {
     const j = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=6&language=he&countryCode=IL`);
+    answered = true;
     const res = (j.results || []).map(r => ({name: r.name, extra: r.admin1 || '', lat: r.latitude, lon: r.longitude}));
     if (res.length) return res;
   } catch(e){}
@@ -17,7 +24,7 @@ export async function geocode(name){
       const parts = r.display_name.split(',');
       return {name: parts[0], extra: parts.slice(1, 3).join(','), lat: +r.lat, lon: +r.lon};
     });
-  } catch(e){ return []; }
+  } catch(e){ if (answered) return []; throw e; }
 }
 
 export const HERE = 'המיקום שלך';

@@ -1,7 +1,12 @@
 // המקום שמוצג: זכירת המקום האחרון בדפדפן, וקישור ליישוב מסוים
-import {STORAGE_KEY} from './config.js?v=202612162032';
+import {STORAGE_KEY} from './config.js?v=202612162050';
 
-export function lastPlace(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e){ return null; } }
+export function lastPlace(){
+  try {
+    const p = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return p && p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? p : null;
+  } catch(e){ return null; }
+}
 
 export function savePlace(place){
   if (place.link) return;

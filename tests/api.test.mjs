@@ -1,7 +1,7 @@
 // בדיקות לקריאת תחזית המודל. הרצה: npm test
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {modelRate, fromHourStart} from '../js/api.js';
+import {modelRate, fromHourStart, geocode} from '../js/api.js';
 
 const MIN = 60_000, times = [0, 15, 30, 45].map(m => m * MIN), mm = [0, 0.1, 0.5, 0];
 
@@ -22,4 +22,14 @@ test('שעתי: גשם שרשום ב־20:00 ירד בין 19:00 ל־20:00, ול�
   assert.equal(p[hours.indexOf('19:00')], 70);
   assert.equal(p[hours.indexOf('20:00')], 20);
   assert.equal(p.length, hours.length);
+});
+
+test('חיפוש יישוב: שני השירותים לא ענו = שגיאה, ענו בלי תוצאה = רשימה ריקה', async () => {
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    await assert.rejects(geocode('רחובות'));
+    globalThis.fetch = async url => url.includes('nominatim') ? Promise.reject(new Error('offline')) : Response.json({});
+    assert.deepEqual(await geocode('אבגדה'), []);
+  } finally { globalThis.fetch = real; }
 });

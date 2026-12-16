@@ -11,7 +11,7 @@
 <title>ויצמן מזג האוויר</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/noto-sans-hebrew@5.2.8/wdth.css" rel="stylesheet">
-<link href="css/style.css?v=202612162032" rel="stylesheet">
+<link href="css/style.css?v=202612162050" rel="stylesheet">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -41,14 +41,14 @@
   <img class="logo" alt="ויצמן עם מטריה" src="assets/weitzman-rain.webp">
   <div><h1>ויצמן מזג האוויר</h1><small>גשם בחצי השעה הקרובה, ותחזית לשעות ולימים הבאים</small></div>
 </header>
-<form id="f">
+<form id="f" role="search">
   <label class="field"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" placeholder="שם יישוב, למשל רחובות" autocomplete="off" enterkeyhint="search" aria-label="שם יישוב"></label>
   <button type="submit">בדיקה</button>
   <button type="button" class="ghost" id="gps"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>המיקום שלי</button>
 </form>
 <div class="choices" id="choices"></div>
-<div class="status" id="status"></div>
+<div class="status" id="status" role="status"></div>
 
 <section class="card hero" aria-label="מזג האוויר עכשיו">
   <svg class="scene sun cl" id="scene" viewBox="0 70 425 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="הבית, ומזג האוויר סביבו">
@@ -100,7 +100,7 @@
 </section>
 
 <h2 id="hTitle">ב־24 השעות הקרובות</h2>
-<div class="hours" id="hours"></div>
+<div class="hours" id="hours" tabindex="0" role="group" aria-label="תחזית ל־24 השעות הקרובות"></div>
 
 <h2 id="dTitle">7 ימים קדימה</h2>
 <section class="card days" id="days"></section>
@@ -114,6 +114,6 @@
 </p>
 </div>
 
-<script type="module" src="js/main.js?v=202612162032"></script>
+<script type="module" src="js/main.js?v=202612162050"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ const HEAD = 32;   // גובה השורה העליונה
 const frame = ctx => {
   const w = ctx.state.d ? Core.view(ctx.state.d, ctx.now) : null, E = edge(ctx);
   const waiting = { title: ctx.loadError ? "אין תחזית" : "רגע, בודק", when: "גשם בחצי השעה", short: "גשם" };
-  return { ctx, w, E, W: ctx.width, H: ctx.height, inner: ctx.width - 2 * E, fs: ctx.fontScale, text: w ? w.headline : waiting, dry: !w || w.rs.dry };
+  return { ctx, w, E, W: ctx.width, H: ctx.height, inner: ctx.width - 2 * E, fs: ctx.fontScale, text: w ? w.headline : waiting, dry: !w || w.dry };
 };
 
 const root = node => CompositionLocalProvider(LocalLayoutDirection.provides(LayoutDirection.Rtl), MaterialTheme({ colorScheme: { primary: K.accent, onPrimary: K.onAccent } }, Surface({ color: K.ground, contentColor: K.ink }, node)));

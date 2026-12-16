@@ -1,6 +1,6 @@
 // המכ"ם באתר: הורדת האריחים, קריאת הפיקסלים דרך canvas, והתחזית לרגע זה
-import {TILE as N} from './config.js?v=202612162032';
-import {tiles, toGrid, movement, project} from './radar.js?v=202612162032';
+import {TILE as N} from './config.js?v=202612162050';
+import {tiles, toGrid, movement, project} from './radar.js?v=202612162050';
 
 function loadImg(url){
   return new Promise((ok, bad) => {
@@ -20,7 +20,7 @@ function pixels(im, w = N, h = N, x = 0, y = 0){
 
 export async function radarForecast(lat, lon){
   const maps = await (await fetch('https://api.rainviewer.com/public/weather-maps.json', {cache: 'no-store'})).json();
-  const t = tiles(maps, lat, lon);
+  const t = tiles(maps, lat, lon, Date.now());
 
   // האם יש כיסוי מכ"ם לנקודה (פיקסל אטום באמצע אריח הכיסוי = אין כיסוי)
   const cov = await loadImg(t.coverage).catch(() => null);

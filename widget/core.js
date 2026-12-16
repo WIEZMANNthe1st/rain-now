@@ -3,10 +3,10 @@
 import {tiles, toGrid, movement, project} from '../js/radar.js';
 import {fetchWeather, leadsAt, currentHourIndex} from '../js/api.js';
 import {decide} from '../js/nowcast.js';
-import {skyNow} from '../js/sky.js';
+import {skyNow, isDaylight} from '../js/sky.js';
 import {message, rainLater} from '../js/buddy.js';
 import {kindWithRain, rank} from '../js/config.js';
-import {headline} from './headline.js';
+import {headline, outdatedHeadline} from './headline.js';
 import {bytes, decode} from './png.js';
 
 const STEP = 10 * 60_000, AHEAD = 7, HOURS_SHOWN = 14;   // התחזית מחושבת מראש ל־60 הדקות הבאות, בצעדים של 10
@@ -21,7 +21,7 @@ async function tile(url){
 }
 
 async function radar(lat, lon, now){
-  const t = tiles(await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(), lat, lon);
+  const t = tiles(await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(), lat, lon, now);
   const [cov, ...frames] = await Promise.all([tile(t.coverage).catch(() => null), ...t.frames.map(tile)]);
   if (cov && cov[(128 * 256 + 128) * 4 + 3] > 0) return [{covered: false}];
   const grids = frames.map(toGrid), last = grids.at(-1), mv = movement(grids);
@@ -45,7 +45,7 @@ function trim(W){
 export async function load({lat, lon}, now){
   const [R, W] = (await Promise.allSettled([radar(lat, lon, now), fetchWeather(lat, lon)])).map(value);
   if (!R && !W) throw new Error('no data');
-  return {at: now, R, w: W && trim(W)};
+  return {at: now, lat, lon, R, w: W && trim(W)};
 }
 
 // המכ"ם לרגע now: הצעד הקרוב ביותר. null אם הנתונים ישנים מדי
@@ -55,8 +55,8 @@ function radarAt({at, R}, now){
 }
 
 // מזג האוויר לרגע now. כשעברה שעה מאז הטעינה: לפי התחזית של השעה שהתחילה
-function weatherAt(w, now){
-  if (!w) return {code: 3, day: 1, temp: null};
+function weatherAt({w, lat, lon}, now){
+  if (!w) return {code: 3, day: isDaylight(lat, lon, now), temp: null};
   const h = w.hourly, i = h.t.findLastIndex(t => t <= now);
   return i > 0 ? {code: h.weather_code[i], day: h.is_day[i], temp: h.temperature_2m[i]} : w;
 }
@@ -70,13 +70,16 @@ function hoursAfter(w, now){
 
 // מה להציג ברגע now
 export function view(d, now){
-  const {w} = d, rs = decide(radarAt(d, now), w ? leadsAt(w.quarter, now) : [null, null, null]);
-  const {code, day, temp} = weatherAt(w, now), sky = skyNow(code, rs);
+  const {w} = d, R = radarAt(d, now), model = w ? leadsAt(w.quarter, now) : [null, null, null];
+  const rs = decide(R, model), {code, day, temp} = weatherAt(d, now), sky = skyNow(code, rs);
+  const outdated = !R?.covered && model.includes(null);   // הטלפון לא עדכן שעות, ואין נתונים לחצי השעה: לא אומרים "אין גשם"
+
   return {
     rs, sky, day: !!day, temp,
-    headline: headline(rs, sky),
+    headline: outdated ? outdatedHeadline(now - d.at) : headline(rs, sky),
+    dry: outdated || rs.dry,
     steps: rs.rows.map(r => ({L: r.L, name: r.level[1], rank: rank(r.rate)})),
-    says: message({rs, kind: sky.kind, isDay: day, temp: temp ?? 20, later: rainLater(w, now)}),
+    says: outdated ? 'לא התעדכנתי כבר הרבה זמן. באתר יש תחזית טרייה.' : message({rs, kind: sky.kind, isDay: day, temp, later: rainLater(w, now)}),
     hours: hoursAfter(w, now)
   };
 }
