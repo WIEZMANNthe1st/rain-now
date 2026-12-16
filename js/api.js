@@ -1,5 +1,5 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {LEADS} from './config.js?v=202612161921';
+import {LEADS} from './config.js?v=202612162011';
 
 const getJSON = async (url, opts) => (await fetch(url, opts)).json();
 
@@ -42,6 +42,9 @@ export function modelRate(times, mm, t){
   return i < 0 || times[i] - t > 15 * 60_000 ? null : (mm[i] || 0) * 4;  // מ"מ ל־15 דק' ← מ"מ לשעה
 }
 
+// עוצמת המודל לכל אחד מ־LEADS, מהרגע now
+export const leadsAt = (quarter, now) => LEADS.map(L => modelRate(quarter.t, quarter.mm, now + L * 60_000));
+
 // גם בתחזית השעתית הגשם והסיכוי הם של השעה ש*לפני* השעה הרשומה. מזיזים כך שהערך במקום i הוא של השעה שמתחילה ב־time[i]
 // (טמפרטורה וקוד מזג האוויר הם לרגע עצמו, ולא זזים). לשעה האחרונה אין נתון: null
 export const fromHourStart = values => [...values.slice(1), null];
@@ -52,12 +55,13 @@ export const fromHourStart = values => [...values.slice(1), null];
 export async function fetchWeather(lat, lon){
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Asia%2FJerusalem&forecast_days=7`
     + `&current=${FIELDS.current}&hourly=${FIELDS.hourly}&daily=${FIELDS.daily}`
-    + '&minutely_15=precipitation&forecast_minutely_15=6&past_minutely_15=1';
+    + '&minutely_15=precipitation&forecast_minutely_15=12&past_minutely_15=1';
   const j = await getJSON(url);
   if (!j.hourly) throw new Error('no data');
   const off = j.utc_offset_seconds * 1000, toMs = s => Date.parse(s + 'Z') - off;
   const mt = j.minutely_15.time.map(toMs), mp = j.minutely_15.precipitation;
-  j.leads = LEADS.map(L => modelRate(mt, mp, Date.now() + L * 60_000));
+  j.quarter = {t: mt, mm: mp};
+  j.leads = leadsAt(j.quarter, Date.now());
   j.hourly.t = j.hourly.time.map(toMs);
   for (const k of ['precipitation', 'precipitation_probability']) j.hourly[k] = fromHourStart(j.hourly[k]);
   return j;

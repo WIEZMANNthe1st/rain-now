@@ -1,5 +1,5 @@
 // תחזית קצרה ממכ"ם: תמונות RainViewer האחרונות → תנועת הגשם → מה יגיע ליישוב בעוד 10/20/30 דקות
-import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612161921';
+import {LEADS, TILE as N, ZOOM, PALETTE, mmPerHour} from './config.js?v=202612162011';
 
 const RAIN_DBZ = 12;     // סף לזיהוי גשם בחישוב התנועה
 const WET_DBZ = 10;      // סף ל"רטוב" בדגימה סביב נקודה
@@ -21,8 +21,9 @@ function pixels(im, w = N, h = N, x = 0, y = 0){
 }
 
 // תמונת מכ"ם ← רשת ערכי dBZ (0 = אין גשם)
-function toGrid(im){
-  const d = pixels(im), g = new Float32Array(N * N);
+// d: בתים RGBA של אריח N×N
+export function toGrid(d){
+  const g = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++){
     const a = d[i*4 + 3];
     if (a < 16) continue;
@@ -72,22 +73,28 @@ function sample(g, px, py, rad){
   return {rate: rates[Math.floor(rates.length * 0.8)], frac: wet / rates.length};
 }
 
-const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2.dy) / 2} : (m1 || m2 || {dx: 0, dy: 0});
+export const average = (m1, m2) => m1 && m2 ? {dx: (m1.dx + m2.dx) / 2, dy: (m1.dy + m2.dy) / 2} : (m1 || m2 || {dx: 0, dy: 0});
 
-export async function radarForecast(lat, lon){
-  const maps = await (await fetch('https://api.rainviewer.com/public/weather-maps.json', {cache: 'no-store'})).json();
-  const past = maps.radar.past.slice(-3);
-  const ll = `${lat.toFixed(4)}/${lon.toFixed(4)}`;
+// כתובות האריחים לנקודה: כיסוי, ושלוש תמונות המכ"ם האחרונות
+export function tiles(maps, lat, lon){
+  const ll = `${lat.toFixed(4)}/${lon.toFixed(4)}`, past = maps.radar.past.slice(-3);
+  return {
+    coverage: `${maps.host}/v2/coverage/0/${N}/${ZOOM}/${ll}/0/0_0.png`,
+    frames: past.map(f => `${maps.host}${f.path}/${N}/${ZOOM}/${ll}/2/0_0.png`),
+    time: past.at(-1).time     // זמן התמונה האחרונה, בשניות
+  };
+}
 
-  // האם יש כיסוי מכ"ם לנקודה (פיקסל אטום באמצע אריח הכיסוי = אין כיסוי)
-  const cov = await loadImg(`${maps.host}/v2/coverage/0/${N}/${ZOOM}/${ll}/0/0_0.png`).catch(() => null);
-  if (cov){ try { if (pixels(cov, 1, 1, N/2, N/2)[3] > 0) return {covered: false}; } catch(e){} }
-
-  const imgs = await Promise.all(past.map(f => loadImg(`${maps.host}${f.path}/${N}/${ZOOM}/${ll}/2/0_0.png`)));
-  const grids = imgs.map(toGrid), n = grids.length;
+// החישוב עצמו, בלי רשת ובלי DOM: משותף לאתר ולווידג'ט, ולכן שניהם מגיעים לאותה תחזית.
+// grids: רשתות dBZ מהישנה לחדשה, time: זמן האחרונה (שניות), now: הרגע שעבורו מחשבים (מילישניות)
+export function project({grids, time, lat, now}){
+  const n = grids.length;
   const mv = average(n >= 2 ? motion(grids[n-2], grids[n-1]) : null, n >= 3 ? motion(grids[n-3], grids[n-2]) : null);
-  const last = grids[n-1];
-  const age = Math.max(0, (Date.now() / 1000 - past[n-1].time) / 60);   // גיל התמונה האחרונה בדקות
+  return projectWith({last: grids[n-1], mv, time, lat, now});
+}
+
+export function projectWith({last, mv, time, lat, now}){
+  const age = Math.max(0, (now / 1000 - time) / 60);   // גיל התמונה האחרונה בדקות
   const kmPx = 40075 * Math.cos(lat * Math.PI / 180) / (N * 2**ZOOM);
   const c = N / 2;
 
@@ -108,9 +115,20 @@ export async function radarForecast(lat, lon){
   });
 
   return {
-    covered: true, out, age, mv, kmPx, img: imgs[n-1], timeline,
+    covered: true, out, age, mv, kmPx, timeline,
     now: here.rate, nowFrac: here.frac,
     speed: Math.hypot(mv.dx, mv.dy) * kmPx * 6     // קמ"ש
   };
 }
 
+export async function radarForecast(lat, lon){
+  const maps = await (await fetch('https://api.rainviewer.com/public/weather-maps.json', {cache: 'no-store'})).json();
+  const t = tiles(maps, lat, lon);
+
+  // האם יש כיסוי מכ"ם לנקודה (פיקסל אטום באמצע אריח הכיסוי = אין כיסוי)
+  const cov = await loadImg(t.coverage).catch(() => null);
+  if (cov){ try { if (pixels(cov, 1, 1, N/2, N/2)[3] > 0) return {covered: false}; } catch(e){} }
+
+  const imgs = await Promise.all(t.frames.map(loadImg));
+  return {...project({grids: imgs.map(im => toGrid(pixels(im))), time: t.time, lat, now: Date.now()}), img: imgs.at(-1)};
+}

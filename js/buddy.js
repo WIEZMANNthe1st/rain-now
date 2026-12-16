@@ -1,6 +1,6 @@
 // ויצמן: מדבקה ובועת דיבור שמשתנות לפי מזג האוויר
-import {WET} from './config.js?v=202612161921';
-import {$, hhmm} from './dom.js?v=202612161921';
+import {WET} from './config.js?v=202612162011';
+import {$, hhmm} from './dom.js?v=202612162011';
 
 const STICKER = {
   rain: 'assets/weitzman-rain.webp',
@@ -9,9 +9,9 @@ const STICKER = {
 };
 
 // השעה הראשונה בטווח 1–6 שעות מעכשיו עם סיכוי גשם של 60% ומעלה
-function rainLater(W){
+export function rainLater(W, now = Date.now()){
   if (!W) return null;
-  const h = W.hourly, now = Date.now();
+  const h = W.hourly;
   for (let i = 0; i < h.t.length; i++){
     if (h.t[i] < now + 3600e3) continue;
     if (h.t[i] > now + 6 * 3600e3) break;

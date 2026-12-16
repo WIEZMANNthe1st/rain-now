@@ -1,12 +1,12 @@
 // נקודת הכניסה: חיפוש, מיקום, רענון, וחיבור כל החלקים
-import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612161921';
-import {$, esc, clockNow} from './dom.js?v=202612161921';
-import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612161921';
-import {radarForecast} from './radar.js?v=202612161921';
-import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612161921';
-import {skyNow} from './sky.js?v=202612161921';
-import {initScene, scene} from './scene.js?v=202612161921';
-import {buddy} from './buddy.js?v=202612161921';
+import {REFRESH_MS, STORAGE_KEY} from './config.js?v=202612162011';
+import {$, esc, clockNow} from './dom.js?v=202612162011';
+import {geocode, placeName, fetchWeather, HERE} from './api.js?v=202612162011';
+import {radarForecast} from './radar.js?v=202612162011';
+import {renderLegend, renderNow, renderRain, renderHours, renderDays} from './render.js?v=202612162011';
+import {skyNow} from './sky.js?v=202612162011';
+import {initScene, scene} from './scene.js?v=202612162011';
+import {buddy} from './buddy.js?v=202612162011';
 
 let current = null, timer = null;
 
@@ -39,7 +39,7 @@ async function run(place){
   const acc = place.gps && place.acc ? ` · דיוק המיקום כ־${place.acc >= 1000 ? (place.acc / 1000).toFixed(1) + ' ק"מ' : place.acc + ' מ\''}` : '';
   setStatus(`עודכן ב־${clockNow()} · מתרענן כל 5 דקות${acc}`, {showRefresh: true,
     link: place.gps ? {href: `https://www.google.com/maps?q=${place.lat},${place.lon}`, text: 'איפה זה במפה?'} : null});
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(place)); } catch(e){}
+  if (!place.link) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(place)); } catch(e){}
   timer = setTimeout(() => refresh(), REFRESH_MS);
 }
 
@@ -132,8 +132,15 @@ document.addEventListener('visibilitychange', () => {
   refresh();
 });
 
+// קישור ליישוב מסוים (?name=רחובות&lat=…&lon=…): כך הווידג'ט פותח את האתר על אותה נקודה שהוא מציג.
+// לא נשמר כמקום האחרון, כדי לא לדרוס את הבחירה הרגילה
+function linked(){
+  const q = new URLSearchParams(location.search), lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon')), name = q.get('name');
+  return name && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? {name: name.slice(0, 60), extra: '', lat, lon, link: true} : null;
+}
+
 try {
-  const last = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  const link = linked(), last = link ?? JSON.parse(localStorage.getItem(STORAGE_KEY));
   if (last?.gps){ current = last; locate({quiet: true}); }   // לפי מיקום: לאתר מחדש, לא להשתמש בקואורדינטות הישנות
   else if (last){ $('q').value = last.name; run(last); }
 } catch(e){}
