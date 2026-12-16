@@ -18,6 +18,8 @@ export function headline(rs, sky){
 
 // אין נתונים לחצי השעה הקרובה. age: הזמן מאז העדכון האחרון, במילישניות
 export function outdatedHeadline(age){
-  const h = Math.max(1, Math.round(age / 3600e3)), ago = h === 1 ? 'לפני שעה' : h === 2 ? 'לפני שעתיים' : h < 24 ? `לפני ${h} שעות` : null;
-  return {title: 'לא מעודכן', when: 'עודכן ' + (ago ?? 'לפני יותר מיום'), short: ago ?? 'מאתמול'};
+  const h = Math.max(1, Math.round(age / 3600e3));
+  if (h >= 24) return {title: 'לא מעודכן', when: 'עודכן לפני יותר מיום', short: 'מאתמול'};
+  const ago = h === 1 ? 'לפני שעה' : h === 2 ? 'לפני שעתיים' : `לפני ${h} שעות`;
+  return {title: 'לא מעודכן', when: 'עודכן ' + ago, short: ago};
 }

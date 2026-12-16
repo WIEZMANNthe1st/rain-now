@@ -1,9 +1,10 @@
 // ציור החלקים בעמוד: מצב נוכחי, כרטיס הגשם, שעתי ויומי
-import {LEVELS, wmo, icon, iconOf} from './config.js?v=202612162050';
-import {$, esc, hhmm} from './dom.js?v=202612162050';
-import {currentHourIndex} from './api.js?v=202612162050';
-import {decide} from './nowcast.js?v=202612162050';
-import {drawRadar} from './radar-map.js?v=202612162050';
+import {LEVELS, wmo, icon, iconOf} from './config.js?v=202612162104';
+import {$, esc, hhmm} from './dom.js?v=202612162104';
+import {currentHourIndex} from './model.js?v=202612162104';
+import {decide} from './nowcast.js?v=202612162104';
+import {drawRadar} from './radar-map.js?v=202612162104';
+
 const nowrap = s => `<span style="white-space:nowrap">${s}</span>`;
 
 export function renderLegend(){
@@ -64,7 +65,7 @@ export function renderHours(W, sky){
     temps.push(h.temperature_2m[i]);
     // בכרטיס "עכשיו": אותו מצב כמו בכותרת, לא תחזית השעה
     const ic = cur ? iconOf(sky.kind, W.current.is_day) : icon(h.weather_code[i], h.is_day[i], mm);
-    cards.push(`<div class="h${i === i0 ? ' cur' : ''}"><div class="hr num">${i === i0 ? 'עכשיו' : hhmm(h.time[i])}</div>
+    cards.push(`<div class="h${cur ? ' cur' : ''}"><div class="hr num">${cur ? 'עכשיו' : hhmm(h.time[i])}</div>
       <svg viewBox="0 0 48 48"><use href="${ic}"/></svg>
       <div class="pbar"><i style="height:${p}%"></i></div>
       <div class="pp num">${p}%</div><div class="mm num">${mm >= 0.1 ? mm.toFixed(1) + ' מ"מ' : ''}</div></div>`);

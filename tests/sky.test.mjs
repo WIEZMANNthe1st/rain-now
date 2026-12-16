@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {decide} from '../js/nowcast.js';
 import {skyNow, isDaylight} from '../js/sky.js';
-import {message} from '../js/buddy.js';
+import {message} from '../js/says.js';
 import {WET} from '../js/config.js';
 
 const radar = (now = 0, timeline = Array(31).fill(now), speed = 12) => ({covered: true, now, nowFrac: now ? 1 : 0, speed, mv: {dx: 6, dy: 0}, timeline,

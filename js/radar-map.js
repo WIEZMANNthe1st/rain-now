@@ -1,12 +1,12 @@
 // מפת המכ"ם: 120 הק"מ סביב היישוב, טבעות מרחק, מסלול הגשם ותנועת העננים
-import {TILE, MOVING_KMH, heading, compass} from './config.js?v=202612162050';
-import {$, esc} from './dom.js?v=202612162050';
+import {TILE, MOVING_KMH, heading, compass} from './config.js?v=202612162104';
+import {$, esc} from './dom.js?v=202612162104';
 
 const FONT = "'Noto Sans Hebrew Variable', Arial, sans-serif";
 const VIEW_KM = 120;
 const C = {ink: '#453324', blue: '#1F4CA5', orange: '#EB7332', ring: 'rgba(69,51,36,.28)', ringText: 'rgba(69,51,36,.7)', cross: 'rgba(69,51,36,.08)', flow: 'rgba(235,115,50,.35)'};
 
-// r: תוצאת radarForecast
+// r: תוצאת project, עם img: תמונת המכ"ם האחרונה
 export function drawRadar(r){
   const cv = $('cv'), x = cv.getContext('2d'), S = cv.width;
   const V = Math.round(VIEW_KM / r.kmPx), o = (TILE - V) / 2, f = S / V;

@@ -8,7 +8,7 @@
 //   4. trend       – אם יורד: צפוי להיפסק / להיחלש / להתגבר
 //   5. startOf     – אם יבש: מתי מתחיל
 //   6. טקסטים     – כותרת ושורת הסבר
-import {LEADS, WET, MOVING_KMH, level, rank, compass} from './config.js?v=202612162050';
+import {LEADS, WET, MOVING_KMH, level, rank, compass} from './config.js?v=202612162104';
 
 // ---- ספים ----
 export const MODEL_WET = 0.5;   // מ"מ/שעה: מכאן מאמינים למודל כשהמכ"ם יבש (גשם מעננים נמוכים חומק מהמכ"ם)
@@ -39,7 +39,7 @@ function makeRow(L, rate, {fromModel = false, likely = true, notes = []} = {}){
   return {L, rate, level: lv, label: wet && !likely ? `ייתכן ${lv[1]}` : lv[1], likely: !wet || likely, notes, fromModel};
 }
 
-// R: תוצאת radarForecast (או null), model: עוצמות המודל במ"מ/שעה לכל אחד מ־LEADS
+// R: תוצאת project (או null, או {covered: false}), model: עוצמות המודל במ"מ/שעה לכל אחד מ־LEADS
 function buildRows(R, model){
   const radar = !!(R && R.covered);
   const radarAt = [radar ? {rate: R.now, frac: R.nowFrac} : null, ...LEADS.map((L, i) => radar ? R.out[i] : null)];

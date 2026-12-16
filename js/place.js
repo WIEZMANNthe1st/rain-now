@@ -1,10 +1,15 @@
 // המקום שמוצג: זכירת המקום האחרון בדפדפן, וקישור ליישוב מסוים
-import {STORAGE_KEY} from './config.js?v=202612162050';
+import {STORAGE_KEY} from './config.js?v=202612162104';
+
+const inRange = (v, max) => Number.isFinite(v) && Math.abs(v) <= max;
+const isPlace = p => !!p?.name && inRange(p.lat, 90) && inRange(p.lon, 180);
+
+export const samePlace = (a, b) => a.name === b.name && Math.hypot(a.lat - b.lat, a.lon - b.lon) < .02;
 
 export function lastPlace(){
   try {
     const p = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return p && p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? p : null;
+    return isPlace(p) ? p : null;
   } catch(e){ return null; }
 }
 
@@ -16,6 +21,7 @@ export function savePlace(place){
 // קישור ליישוב מסוים (?name=רחובות&lat=…&lon=…): כך הווידג'ט פותח את האתר על אותה נקודה שהוא מציג.
 // לא נשמר כמקום האחרון, כדי לא לדרוס את הבחירה הרגילה
 export function linkedPlace(){
-  const q = new URLSearchParams(location.search), lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon')), name = q.get('name');
-  return name && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? {name: name.slice(0, 60), extra: '', lat, lon, link: true} : null;
+  const q = new URLSearchParams(location.search);
+  const p = {name: q.get('name')?.slice(0, 60), extra: '', lat: parseFloat(q.get('lat')), lon: parseFloat(q.get('lon')), link: true};
+  return isPlace(p) ? p : null;
 }
