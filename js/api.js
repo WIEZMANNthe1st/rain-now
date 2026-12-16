@@ -1,5 +1,5 @@
 // קריאות לשירותים חיצוניים: חיפוש יישוב, שם מקום לפי מיקום, ותחזית Open-Meteo
-import {LEADS} from './config.js?v=202612161913';
+import {LEADS} from './config.js?v=202612161921';
 
 const getJSON = async (url, opts) => (await fetch(url, opts)).json();
 
@@ -42,7 +42,12 @@ export function modelRate(times, mm, t){
   return i < 0 || times[i] - t > 15 * 60_000 ? null : (mm[i] || 0) * 4;  // מ"מ ל־15 דק' ← מ"מ לשעה
 }
 
+// גם בתחזית השעתית הגשם והסיכוי הם של השעה ש*לפני* השעה הרשומה. מזיזים כך שהערך במקום i הוא של השעה שמתחילה ב־time[i]
+// (טמפרטורה וקוד מזג האוויר הם לרגע עצמו, ולא זזים). לשעה האחרונה אין נתון: null
+export const fromHourStart = values => [...values.slice(1), null];
+
 // מחזיר את תשובת Open-Meteo, ובנוסף:
+// hourly.precipitation ו־precipitation_probability – לשעה שמתחילה ב־time[i] (ראו fromHourStart),
 // leads – עוצמת גשם לפי המודל (מ"מ/שעה) לכל אחד מ־LEADS, hourly.t – זמני השעות במילישניות
 export async function fetchWeather(lat, lon){
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Asia%2FJerusalem&forecast_days=7`
@@ -54,6 +59,7 @@ export async function fetchWeather(lat, lon){
   const mt = j.minutely_15.time.map(toMs), mp = j.minutely_15.precipitation;
   j.leads = LEADS.map(L => modelRate(mt, mp, Date.now() + L * 60_000));
   j.hourly.t = j.hourly.time.map(toMs);
+  for (const k of ['precipitation', 'precipitation_probability']) j.hourly[k] = fromHourStart(j.hourly[k]);
   return j;
 }
 
